@@ -34,7 +34,7 @@ export function useInstaller(onInstalled: (name: string) => Promise<void>, fail:
         }
         waiting.current.delete(id);
         if (!i) w.no(new Cancelled());
-        else if (i.state === "failed") w.no(new Error(i.error ?? "The download failed"));
+        else if (i.state === "failed") w.no(new Error(i.error ?? "下载失败"));
         else w.ok();
       }
     },

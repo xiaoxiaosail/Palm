@@ -72,14 +72,14 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
     api
       .readme(uid)
       .then(setAbout)
-      .catch((e) => setAbout(`Could not load the description: ${e}`));
+      .catch((e) => setAbout(`无法加载描述：${e}`));
   }, [uid, repo, byHand]);
   useEffect(() => void api.precheck(uid).then(setReport, () => {}), [uid, s.tick]);
 
   if (!mod)
     return (
-      <Empty title="Mod not found" text="It may have been removed from its source, or the list is still loading.">
-        <Button onClick={onBack}>Back</Button>
+      <Empty title="未找到该模组" text="它可能已被来源下架，或者列表仍在加载中。">
+        <Button onClick={onBack}>返回</Button>
       </Empty>
     );
   const rel = rels?.find((r) => r.tag === tag);
@@ -92,15 +92,15 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
   return (
     <div className="details">
       <Button kind="quiet" icon={<ArrowLeft size={16} />} onClick={onBack}>
-        Back
+        返回
       </Button>
       <div className="lead">
         <Art mod={mod} big />
         <div>
           <Category id={mod.category} />
           <h1>{mod.name}</h1>
-          <p className="soft">by {mod.author || "unknown"}</p>
-          <p>{mod.summary || "The author has not written a summary."}</p>
+          <p className="soft">作者：{mod.author || "未知"}</p>
+          <p>{mod.summary || "作者没有填写简介。"}</p>
           <div className="row">
             <Get mod={mod} big />
             <Fav mod={mod} />
@@ -114,13 +114,13 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
         </div>
       </div>
       <Tabs
-        label="About this mod"
+        label="关于此模组"
         value={view}
         onChange={setView}
         items={[
-          ["about", "Description"],
-          ["versions", "Versions and files"],
-          ["checks", "Checks", watch],
+          ["about", "描述"],
+          ["versions", "版本与文件"],
+          ["checks", "检查", watch],
         ]}
       />
       <div className="split">
@@ -129,21 +129,21 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
             relError ? (
               <p className="bad-text">{relError}</p>
             ) : !rels ? (
-              <p className="soft">Looking up versions.</p>
+              <p className="soft">正在查询版本。</p>
             ) : !rel ? (
-              <p className="soft">{repo ? "No releases." : byHand ? "The mod's page lists no versions. Its files are there." : "Its files are on the mod's own page."}</p>
+              <p className="soft">{repo ? "没有发布版本。" : byHand ? "该模组的页面上没有列出任何版本，文件在它的页面上。" : "它的文件在模组自己的页面上。"}</p>
             ) : (
               <>
                 <div className="bar">
-                  <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="Version">
+                  <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="版本">
                     {rels.map((r) => (
                       <option key={r.tag} value={r.tag}>
                         {r.tag}
-                        {r.prerelease ? " (test version)" : ""}
+                        {r.prerelease ? "（测试版）" : ""}
                       </option>
                     ))}
                   </select>
-                  <small>Released {day(rel.at)}</small>
+                  <small>发布于 {day(rel.at)}</small>
                 </div>
                 <ul className="assets">
                   {rel.assets.map((a) => (
@@ -157,7 +157,7 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
                           disabled={busy || !s.boot.runner}
                           onClick={() => s.install({ key: uid, name: mod.name, tag: rel.tag, asset: a.name })}
                         >
-                          Install
+                          安装
                         </Button>
                       )}
                     </li>
@@ -166,12 +166,12 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
                 {byHand && (
                   <div className="row">
                     {rel === rels[0] ? (
-                      <p className="soft">This is the newest version.</p>
+                      <p className="soft">这是最新版本。</p>
                     ) : (
                       <>
-                        <p className="soft">An older version. GTA6-Mods.io links only to the newest file, so you can read about this one but not install it.</p>
+                        <p className="soft">这是一个较旧的版本。GTA6-Mods.io 只链接最新文件，所以你可以查看此版本的说明，但无法安装它。</p>
                         <Button icon={<ExternalLink size={15} />} onClick={() => void s.attempt(() => api.openUrl(`${mod.page}#changelog`))}>
-                          See it on the page
+                          在页面上查看
                         </Button>
                       </>
                     )}
@@ -179,7 +179,7 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
                 )}
                 {rel.notes && (
                   <>
-                    <h2>What changed</h2>
+                    <h2>更新内容</h2>
                     <Text body={rel.notes} mod={mod} />
                   </>
                 )}
@@ -187,16 +187,16 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
             )
           ) : view === "checks" ? (
             <>
-              {report ? <Findings list={report.findings} /> : <p className="soft">Checking.</p>}
+              {report ? <Findings list={report.findings} /> : <p className="soft">正在检查。</p>}
               {mod.works.length > 0 && (
                 <>
-                  <h2>Test results</h2>
+                  <h2>测试结果</h2>
                   <dl className="facts">
                     {mod.works.map((w) => (
                       <div key={w.build}>
                         <dt>{w.name || w.build}</dt>
                         <dd>
-                          {w.yes} of {w.n} say it works
+                          {w.n} 人中有 {w.yes} 人说可用
                         </dd>
                       </div>
                     ))}
@@ -205,37 +205,37 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
               )}
             </>
           ) : about === null && repo ? (
-            <p className="soft">Loading the description.</p>
+            <p className="soft">正在加载描述。</p>
           ) : about ? (
             <Text body={about} mod={mod} />
           ) : (
-            <p className="soft">{repo ? "The author has not written a description." : "The full description is on the mod's page."}</p>
+            <p className="soft">{repo ? "作者没有填写描述。" : "完整描述在模组的页面上。"}</p>
           )}
         </section>
         <aside className="panel">
           <dl className="facts">
-            <dt>Version</dt>
-            <dd>{here?.record.version ? `${here.record.version} installed` : (rel?.tag ?? mod.version ?? "unknown")}</dd>
-            <dt>Updated</dt>
+            <dt>版本</dt>
+            <dd>{here?.record.version ? `已安装 ${here.record.version}` : (rel?.tag ?? mod.version ?? "未知")}</dd>
+            <dt>最近更新</dt>
             <dd>{ago(mod.updated)}</dd>
-            <dt>Licence</dt>
-            <dd>{mod.licence ?? "not stated"}</dd>
-            <dt>Listed by</dt>
+            <dt>许可证</dt>
+            <dd>{mod.licence ?? "未注明"}</dd>
+            <dt>来源</dt>
             <dd>{SOURCES[mod.source] ?? mod.source}</dd>
           </dl>
           <div className="row">
             {listed && <VodkaTag word={listed.vodka} />}
-            {mod.archived && <span className="tag">No longer maintained</span>}
+            {mod.archived && <span className="tag">已停止维护</span>}
           </div>
           <div className="row">
             {mod.page && (
               <Button icon={<ExternalLink size={15} />} onClick={() => void s.attempt(() => api.openUrl(mod.page))}>
-                Original page
+                原页面
               </Button>
             )}
             {mod.repoUrl && mod.repoUrl !== mod.page && (
               <Button icon={<ExternalLink size={15} />} onClick={() => void s.attempt(() => api.openUrl(mod.repoUrl))}>
-                Repository
+                仓库
               </Button>
             )}
             {mod.source === "link" && (
@@ -249,13 +249,13 @@ export function Details({ uid, onBack }: { uid: string; onBack: () => void }) {
                   })
                 }
               >
-                Remove my link
+                移除我的链接
               </Button>
             )}
           </div>
         </aside>
       </div>
-      {[[`More by ${mod.author}`, author] as const, ["Similar mods", alike] as const].map(
+      {[[`作者 ${mod.author} 的其他模组`, author] as const, ["相似模组", alike] as const].map(
         ([title, list]) =>
           list.length > 0 && (
             <section key={title}>

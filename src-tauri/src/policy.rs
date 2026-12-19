@@ -6,7 +6,7 @@ use regex::Regex;
 
 use crate::sources::ModInfo;
 
-const PAID: &str = "It unlocks GTA+, a paid subscription. Palm does not install mods that get around paying for it.";
+const PAID: &str = "它用于解锁 GTA+（一项付费订阅）。Palm 不会安装绕过付费的模组。";
 
 static GTA_PLUS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)gta[\s._-]*(?:\+|plus(?:[^h]|$))").unwrap());
 static UNLOCKS_IT: LazyLock<Regex> = LazyLock::new(|| {

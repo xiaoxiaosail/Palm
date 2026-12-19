@@ -15,7 +15,7 @@ export function Share({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState("mine");
   const [text, setText] = useState("");
   const linked = s.installed.map((i) => i.record).filter((r) => r.info.repoUrl || r.info.page);
-  const mine = ["Palm mod list", ...linked.map((r) => [r.info.name, r.version, r.info.repoUrl || r.info.page].filter(Boolean).join("  "))].join("\n");
+  const mine = ["Palm 模组列表", ...linked.map((r) => [r.info.name, r.version, r.info.repoUrl || r.info.page].filter(Boolean).join("  "))].join("\n");
 
   const links = [...new Set((text.match(/https:\/\/\S+/g) ?? []).map(tidy))];
   const found = links.map((l) => s.catalogue?.mods.find((m) => [m.repoUrl, m.page].some((u) => u && tidy(u) === l)));
@@ -25,7 +25,7 @@ export function Share({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="Share a mod list"
+      title="分享模组列表"
       onClose={onClose}
       foot={
         view === "mine" ? (
@@ -33,9 +33,9 @@ export function Share({ onClose }: { onClose: () => void }) {
             kind="main"
             icon={<Copy size={15} />}
             disabled={!linked.length}
-            onClick={() => void s.attempt(() => navigator.clipboard.writeText(mine), "Mod list copied")}
+            onClick={() => void s.attempt(() => navigator.clipboard.writeText(mine), "已复制模组列表")}
           >
-            Copy list
+            复制列表
           </Button>
         ) : (
           <Button
@@ -46,25 +46,25 @@ export function Share({ onClose }: { onClose: () => void }) {
               onClose();
             }}
           >
-            Install {fresh.length || ""} {fresh.length === 1 ? "mod" : "mods"}
+            安装 {fresh.length || ""} 个模组
           </Button>
         )
       }
     >
       <Tabs
-        label="Mod list"
+        label="模组列表"
         value={view}
         onChange={setView}
         items={[
-          ["mine", "My list"],
-          ["paste", "Use a list"],
+          ["mine", "我的列表"],
+          ["paste", "使用列表"],
         ]}
       />
       {view === "mine" ? (
         <>
-          <pre className="log listing">{linked.length ? mine : "No installed mod has a link to share."}</pre>
+          <pre className="log listing">{linked.length ? mine : "已安装的模组都没有可分享的链接。"}</pre>
           {linked.length < s.installed.length && (
-            <p className="soft">Left out, because Palm has no link for them: {s.installed.length - linked.length}.</p>
+            <p className="soft">有 {s.installed.length - linked.length} 个因 Palm 没有链接而未包含。</p>
           )}
         </>
       ) : (
@@ -73,20 +73,20 @@ export function Share({ onClose }: { onClose: () => void }) {
             className="edit small"
             spellCheck={false}
             autoFocus
-            aria-label="Mod list"
-            placeholder="Paste a list someone sent you"
+            aria-label="模组列表"
+            placeholder="粘贴别人发给你的列表"
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
           {links.length > 0 && (
             <p>
-              {fresh.length ? `To install: ${fresh.map((m) => m.name).join(", ")}.` : "Nothing new to install."}
-              {known.length > fresh.length && ` Already here: ${known.length - fresh.length}.`}
+              {fresh.length ? `将安装：${fresh.map((m) => m.name).join("、")}。` : "没有新东西可以安装。"}
+              {known.length > fresh.length && ` 已存在 ${known.length - fresh.length} 个。`}
             </p>
           )}
           {unknown.length > 0 && (
             <div>
-              <p className="soft">Not in Discover, so Palm skips these:</p>
+              <p className="soft">不在「发现」中，Palm 会跳过以下内容：</p>
               <ul className="paths">
                 {unknown.map((u) => (
                   <li key={u}>{u}</li>
@@ -94,7 +94,7 @@ export function Share({ onClose }: { onClose: () => void }) {
               </ul>
             </div>
           )}
-          <p className="soft">Palm installs the newest version of each mod, with the same checks as always.</p>
+          <p className="soft">Palm 会安装每个模组的最新版本，并进行与平常相同的检查。</p>
         </>
       )}
     </Modal>

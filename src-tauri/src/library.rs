@@ -179,7 +179,7 @@ pub fn targets(r: &Runner, plan: &Plan, game: Option<&Path>) -> Result<Vec<PathB
             let root = match f.root {
                 Root::Runner => &r.dir,
                 Root::Native => &r.native_dir,
-                Root::Game => game.context("Set your game folder in Settings first")?,
+                Root::Game => game.context("请先在「设置」中设置游戏文件夹")?,
             };
             fsx::join_checked(root, &f.rel)
         })
@@ -272,14 +272,14 @@ impl Library {
         let mut records = self.load()?;
         let r = job.runner;
         let paths = targets(r, job.plan, job.game)?;
-        ensure!(!paths.is_empty(), "There is nothing to install");
+        ensure!(!paths.is_empty(), "没有可安装的内容");
         let old = records.iter().position(|x| x.info.uid == job.info.uid && runner::same_path(&x.runner_dir, &r.dir));
         let old = old.map(|i| records.remove(i));
         let mut seen = HashSet::new();
         for p in &paths {
-            ensure!(seen.insert(key(p)), "Two files in this mod want the same place: {}", p.display());
+            ensure!(seen.insert(key(p)), "这个模组中有两个文件要放到同一位置：{}", p.display());
             if let Some(o) = records.iter().find(|o| o.owns(p)) {
-                bail!("{} belongs to {}. Uninstall that first.", p.display(), o.info.name);
+                bail!("{} 属于 {}。请先卸载它。", p.display(), o.info.name);
             }
         }
         let prev: HashMap<String, &RecFile> =
@@ -294,7 +294,7 @@ impl Library {
             let sha256 = fsx::sha256_file(&src)?;
             let here = before.and_then(RecFile::locate);
             let game = f.root == Root::Game;
-            ensure!(!game || path.is_file(), "{} is no longer in your game folder", path.display());
+            ensure!(!game || path.is_file(), "{} 已不在你的游戏文件夹中", path.display());
             let mut backup = before.and_then(|b| b.backup.clone());
             if game
                 && let (Some(b), Some((at, _))) = (before, &here)
@@ -338,7 +338,7 @@ impl Library {
         }
         dirs.extend(old.iter().flat_map(|o| o.dirs.clone()));
         let change = new_id();
-        let label = format!("{} {}", if old.is_some() { "Update" } else { "Install" }, job.info.name);
+        let label = format!("{} {}", if old.is_some() { "更新" } else { "安装" }, job.info.name);
         let mut record = Record {
             id: old.as_ref().map_or_else(|| change.clone(), |o| o.id.clone()),
             change: change.clone(),
@@ -377,7 +377,7 @@ impl Library {
 
     pub fn preview_uninstall(&self, id: &str) -> Result<Preview> {
         let records = self.load()?;
-        let rec = records.iter().find(|r| r.id == id).context("This mod is no longer installed")?;
+        let rec = records.iter().find(|r| r.id == id).context("该模组已不再安装")?;
         let mut p = Preview::default();
         let others: Vec<Record> = records.iter().filter(|o| o.id != id).cloned().collect();
         let passed_on = heir(rec, &others).is_some();
@@ -407,7 +407,7 @@ impl Library {
     /// Returns the files left in place because they changed since install.
     pub fn uninstall(&self, id: &str, remove_changed: bool, progress: Progress) -> Result<Vec<PathBuf>> {
         let mut records = self.load()?;
-        let i = records.iter().position(|r| r.id == id).context("This mod is no longer installed")?;
+        let i = records.iter().position(|r| r.id == id).context("该模组已不再安装")?;
         let rec = records.remove(i);
         let (mut changes, mut kept) = (Vec::new(), Vec::new());
         let heir = heir(&rec, &records);
@@ -436,7 +436,7 @@ impl Library {
             }
         }
         let change = new_id();
-        self.store.run(&change, &format!("Uninstall {}", rec.info.name), changes, progress, |_| {
+        self.store.run(&change, &format!("卸载 {}", rec.info.name), changes, progress, |_| {
             self.tag_set(&change, &rec)?;
             self.save(&records)
         })?;
@@ -446,10 +446,10 @@ impl Library {
 
     pub fn set_enabled(&self, id: &str, on: bool) -> Result<()> {
         let records = self.load()?;
-        let rec = records.iter().find(|r| r.id == id).context("This mod is no longer installed")?;
+        let rec = records.iter().find(|r| r.id == id).context("该模组已不再安装")?;
         let mut done: Vec<(PathBuf, PathBuf)> = Vec::new();
         let files: Vec<_> = rec.files.iter().filter_map(|f| f.slot.map(|s| (f, s))).collect();
-        ensure!(!files.is_empty(), "This mod has no part that can be switched off. Uninstall it instead.");
+        ensure!(!files.is_empty(), "这个模组没有可以开关的部分。请改为卸载。");
         for (f, slot) in files {
             let Some((at, is_on)) = f.locate() else { continue };
             if is_on == on {
@@ -461,7 +461,7 @@ impl Library {
                     for (from, to) in done.iter().rev() {
                         let _ = fsx::rename_new(to, from);
                     }
-                    return Err(e.context("Nothing was changed"));
+                    return Err(e.context("没有任何更改"));
                 }
             }
         }
@@ -471,10 +471,10 @@ impl Library {
     /// Start tracking a file that was already in a mod folder.
     pub fn adopt(&self, r: &Runner, found: &FoundMod, info: ModInfo) -> Result<Record> {
         let mut records = self.load()?;
-        ensure!(!records.iter().any(|x| x.owns(&found.path)), "Palm already tracks this file");
+        ensure!(!records.iter().any(|x| x.owns(&found.path)), "Palm 已经在跟踪这个文件");
         ensure!(
             !records.iter().any(|x| x.info.uid == info.uid && x.runner_dir == r.dir),
-            "{} is already in your installed list",
+            "{} 已存在于你的已安装列表中",
             info.name
         );
         let id = new_id();
@@ -524,9 +524,9 @@ impl Library {
     /// Undo an update or an uninstall from its backup set.
     pub fn restore(&self, set_id: &str, progress: Progress) -> Result<()> {
         let mut records = self.load()?;
-        let set = self.store.sets().into_iter().find(|s| s.id == set_id).context("This backup no longer exists")?;
+        let set = self.store.sets().into_iter().find(|s| s.id == set_id).context("这个备份已不存在")?;
         let old: Record = serde_json::from_value(
-            set.record.clone().context("These files belong to an installed mod. Uninstall it to put them back.")?,
+            set.record.clone().context("这些文件属于一个已安装的模组。卸载该模组即可将其恢复。")?,
         )?;
         let cur = records.iter().position(|r| r.id == old.id).map(|i| records.remove(i));
         let mut changes: Vec<(PathBuf, Option<PathBuf>)> =
@@ -534,7 +534,7 @@ impl Library {
         let coming: HashSet<String> = set.files.iter().map(|f| key(&f.target)).collect();
         for (t, _) in &changes {
             if let Some(o) = records.iter().find(|r| r.owns(t)) {
-                bail!("{} now belongs to {}. Uninstall that first.", t.display(), o.info.name);
+                bail!("{} 现在属于 {}。请先卸载它。", t.display(), o.info.name);
             }
         }
         for f in old.files.iter().filter(|f| f.game && coming.contains(&key(&f.path)) && f.path.is_file()) {
@@ -543,7 +543,7 @@ impl Library {
             let original = f.original().map(|b| fsx::sha256_file(&b)).transpose()?;
             ensure!(
                 ours || original.as_ref() == Some(&now),
-                "{} changed since then, probably through a game update. Install the mod again instead.",
+                "{} 自那以后发生了变化（可能是游戏更新导致的）。请改为重新安装该模组。",
                 f.path.display()
             );
         }
@@ -560,7 +560,7 @@ impl Library {
             }
         }
         let change = new_id();
-        self.store.run(&change, &format!("Restore {}", old.info.name), changes, progress, |_| {
+        self.store.run(&change, &format!("恢复 {}", old.info.name), changes, progress, |_| {
             if let Some(c) = &cur {
                 self.tag_set(&change, c)?;
             }
@@ -700,7 +700,7 @@ mod tests {
         let a = f.install("a", &[("mods/same.asi", "MZ1")]).unwrap();
         f.lib.set_enabled(&a.id, false).unwrap();
         let e = f.install("b", &[("mods/SAME.asi", "MZ2")]).unwrap_err();
-        assert!(e.to_string().contains("belongs to a"), "{e}");
+        assert!(e.to_string().contains("属于 a"), "{e}");
     }
 
     #[test]
@@ -715,7 +715,7 @@ mod tests {
         assert_eq!(f.read("mods/a.asi.disabled"), "MZ2");
         assert!(!f.p("mods/a.asi").exists() && !f.p("mods/old.dll.disabled").exists());
         assert_eq!(f.read("mods/a.ini"), "mine");
-        let set = f.lib.store.sets().into_iter().find(|s| s.label.starts_with("Update")).unwrap();
+        let set = f.lib.store.sets().into_iter().find(|s| s.label.starts_with("更新")).unwrap();
         f.lib.restore(&set.id, &|_, _, _| {}).unwrap();
         assert_eq!(f.snapshot(), before);
         assert_eq!(f.lib.load().unwrap().len(), 1);
@@ -727,7 +727,7 @@ mod tests {
         let a = f.install("a", &[("plugins/a.asi", "MZ"), ("scripts/a.luau", "x")]).unwrap();
         let before = f.snapshot();
         f.lib.uninstall(&a.id, false, &|_, _, _| {}).unwrap();
-        let set = f.lib.store.sets().into_iter().find(|s| s.label.starts_with("Uninstall")).unwrap();
+        let set = f.lib.store.sets().into_iter().find(|s| s.label.starts_with("卸载")).unwrap();
         f.lib.restore(&set.id, &|_, _, _| {}).unwrap();
         assert_eq!(f.snapshot(), before);
         assert_eq!(f.lib.load().unwrap()[0].state(), State::On);
@@ -815,7 +815,7 @@ mod tests {
         assert!(f.install("b", &[("data.rpf", "other")]).is_err());
         f.lib.uninstall(&a.id, false, &|_, _, _| {}).unwrap();
         assert_eq!(now(), "game 1");
-        let set = f.lib.store.sets().into_iter().find(|s| s.label.starts_with("Uninstall")).unwrap();
+        let set = f.lib.store.sets().into_iter().find(|s| s.label.starts_with("卸载")).unwrap();
         f.lib.restore(&set.id, &|_, _, _| {}).unwrap();
         assert_eq!(now(), "mod 2");
 

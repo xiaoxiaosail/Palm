@@ -6,11 +6,11 @@ import { Transfer } from "./Transfer";
 
 /** The runners Palm officially supports, and how to recognise each one's exe. */
 const KINDS: [name: string, file: RegExp, hint: string][] = [
-  ["Vodka", /[\\/]vodka[^\\/]*\.exe$/i, "Choose vodka.exe itself, not its launcher."],
-  ["Shadder", /[\\/]shadder[^\\/]*engine[^\\/]*\.exe$/i, "Choose the engine exe inside Shadder's engine folder, not Shadder.exe."],
+  ["Vodka", /[\\/]vodka[^\\/]*\.exe$/i, "请选择 vodka.exe 本身，而不是它的启动器。"],
+  ["Shadder", /[\\/]shadder[^\\/]*engine[^\\/]*\.exe$/i, "请选择 Shadder 的 engine 文件夹中的引擎 exe，而不是 Shadder.exe。"],
 ];
 /** The name the app gives a custom mod folder. */
-const CUSTOM = "Custom folder";
+const CUSTOM = "自定义文件夹";
 
 /** Folders as one compact list: label, path, and a button to open it. */
 function Paths({ rows }: { rows: [label: string, path: string | null][] }) {
@@ -21,10 +21,10 @@ function Paths({ rows }: { rows: [label: string, path: string | null][] }) {
         <div key={label}>
           <dt>{label}</dt>
           <dd className="path" title={path ?? undefined}>
-            {path ?? "Not found yet"}
+            {path ?? "尚未找到"}
           </dd>
           {path ? (
-            <button className="icon" aria-label={`Open ${label.toLowerCase()}`} title="Open" onClick={() => void s.attempt(() => api.reveal(path))}>
+            <button className="icon" aria-label={`打开${label}`} title="打开" onClick={() => void s.attempt(() => api.reveal(path))}>
               <FolderOpen size={15} />
             </button>
           ) : (
@@ -53,11 +53,11 @@ function Problems({ t }: { t: RunnerTarget }) {
 }
 
 function status(t: RunnerTarget | undefined) {
-  if (!t) return ["", "Not set up"];
-  if (t.error) return ["bad", "Needs attention"];
-  if (t.warnings.length) return ["warn", "Mods may not load"];
-  if (t.running) return ["warn", "Running"];
-  return ["ok", t.current ? "In use" : "Ready"];
+  if (!t) return ["", "未设置"];
+  if (t.error) return ["bad", "需要处理"];
+  if (t.warnings.length) return ["warn", "模组可能无法加载"];
+  if (t.running) return ["warn", "运行中"];
+  return ["ok", t.current ? "使用中" : "就绪"];
 }
 
 function Card({ kind, file, hint, t, onCopy }: { kind: string; file: RegExp; hint: string; t?: RunnerTarget; onCopy: (to: string) => void }) {
@@ -68,7 +68,7 @@ function Card({ kind, file, hint, t, onCopy }: { kind: string; file: RegExp; hin
   const add = async (exe: string | null) => {
     if (!exe) return;
     if (!file.test(exe)) return s.toast(hint, true);
-    await s.attempt(async () => s.setBoot(await api.addTarget(exe)), `${kind} set up`);
+    await s.attempt(async () => s.setBoot(await api.addTarget(exe)), `已设置 ${kind}`);
     await s.reload();
   };
   const find = async () => {
@@ -77,7 +77,7 @@ function Card({ kind, file, hint, t, onCopy }: { kind: string; file: RegExp; hin
       const f = await api.findFolders();
       const hit = f.runners.find((r) => file.test(r.path));
       if (hit) await add(hit.path);
-      else s.toast(`Palm found no ${kind} on this PC. Choose its exe yourself.`, true);
+      else s.toast(`Palm 在这台电脑上没有找到 ${kind}，请自行选择它的 exe。`, true);
     } catch (e) {
       s.toast(String(e), true);
     }
@@ -86,12 +86,12 @@ function Card({ kind, file, hint, t, onCopy }: { kind: string; file: RegExp; hin
   const use = async () => {
     setBusy("use");
     await s.useRunner(t!.exe);
-    s.toast(`Palm now installs to ${kind}`);
+    s.toast(`Palm 现在安装模组到 ${kind}`);
     setBusy("");
   };
   // The other official runner, to copy this one's mods into.
   const other = t && s.boot.targets.find((o) => o.exe !== t.exe && o.name !== CUSTOM && !o.error);
-  const facts = t && [t.version && `v${t.version.replace(/^v/, "")}`, `${t.mods} ${t.mods === 1 ? "mod" : "mods"}`].filter(Boolean).join(" · ");
+  const facts = t && [t.version && `v${t.version.replace(/^v/, "")}`, `${t.mods} 个模组`].filter(Boolean).join(" · ");
   return (
     <section className={`panel runner ${t?.current ? "current" : ""}`}>
       <div className="runner-top">
@@ -107,33 +107,33 @@ function Card({ kind, file, hint, t, onCopy }: { kind: string; file: RegExp; hin
           <Problems t={t} />
           <Paths
             rows={[
-              ["Program", t.exe],
-              ["Mods", t.modsDir],
-              ["Saves", t.saves],
+              ["程序", t.exe],
+              ["模组", t.modsDir],
+              ["存档", t.saves],
             ]}
           />
           <div className="row">
             {!t.current && (
               <Button kind="main" busy={busy === "use"} disabled={busyAny || !!t.error} onClick={() => void use()}>
-                Use {kind}
+                使用 {kind}
               </Button>
             )}
             {other && (
               <Button icon={<Copy size={15} />} disabled={busyAny} onClick={() => onCopy(other.exe)}>
-                Copy mods to {other.name}
+                复制模组到 {other.name}
               </Button>
             )}
             {t.dir && (
               <Button kind="quiet" icon={<FolderOpen size={15} />} onClick={() => void s.attempt(() => api.reveal(t.dir!))}>
-                Folder
+                文件夹
               </Button>
             )}
             <Button kind="quiet" disabled={busyAny} onClick={() => void pickRunner().then(add)}>
-              Change
+              更改
             </Button>
             {!t.current && (
-              <Button kind="quiet" disabled={busyAny} onClick={() => void s.attempt(async () => s.setBoot(await api.forgetTarget(t.exe)), `${kind} removed from the list. Its files and mods stay.`)}>
-                Remove
+              <Button kind="quiet" disabled={busyAny} onClick={() => void s.attempt(async () => s.setBoot(await api.forgetTarget(t.exe)), `已从列表中移除 ${kind}。它的文件和模组会保留。`)}>
+                移除
               </Button>
             )}
           </div>
@@ -142,10 +142,10 @@ function Card({ kind, file, hint, t, onCopy }: { kind: string; file: RegExp; hin
         <div className="row">
           <p className="soft grow">{hint}</p>
           <Button icon={<Search size={15} />} busy={busy === "find"} disabled={busyAny} onClick={() => void find()}>
-            Find it
+            自动查找
           </Button>
           <Button disabled={busyAny} onClick={() => void pickRunner().then(add)}>
-            Choose the exe
+            选择 exe
           </Button>
         </div>
       )}
@@ -163,13 +163,13 @@ function Custom() {
   const locked = !!busy || !!s.boot.runner?.running;
   const save = async (dir: string) => {
     const clean = dir.trim().replace(/^"(.*)"$/, "$1");
-    if (!clean) return setError("Enter a folder path, or press Browse.");
+    if (!clean) return setError("请输入文件夹路径，或点击「浏览」。");
     setBusy("save");
     setError("");
     try {
       s.setBoot(await api.addTarget(clean));
       setPath(clean);
-      s.toast("Custom folder saved");
+      s.toast("已保存自定义文件夹");
       await s.reload();
     } catch (e) {
       setError(String(e));
@@ -179,21 +179,21 @@ function Custom() {
   const use = async () => {
     setBusy("use");
     await s.useRunner(t!.exe);
-    s.toast("Palm now installs to your custom folder");
+    s.toast("Palm 现在会把模组安装到你的自定义文件夹");
     setBusy("");
   };
   const look = t ? (t.error ? "bad" : "ok") : "";
   return (
     <section className={`panel runner custom ${t?.current ? "current" : ""}`}>
       <div className="runner-top">
-        <h2>Custom folder</h2>
+        <h2>自定义文件夹</h2>
         {t && <span className="soft num">{`${t.mods} ${t.mods === 1 ? "mod" : "mods"}`}</span>}
         <span className={`state ${look}`}>
           <span className={`dot ${look}`} />
-          {!t ? "Not set" : t.error ? "Needs attention" : t.current ? "In use" : "Saved"}
+          {!t ? "未设置" : t.error ? "需要处理" : t.current ? "使用中" : "已保存"}
         </span>
       </div>
-      <p className="soft">For a runner Palm does not support. Palm copies mod files here, backs up what they replace, and can uninstall them. It cannot start the game, read saves or check mods here.</p>
+      <p className="soft">用于 Palm 不支持的运行器。Palm 会把模组文件复制到这里，备份被替换的文件，并可以卸载它们。在这里无法启动游戏、读取存档或检查模组。</p>
       <form
         className="pathbox"
         onSubmit={(e) => {
@@ -202,7 +202,7 @@ function Custom() {
         }}
       >
         <label htmlFor="custom-path" className="sr-only">
-          Mod folder
+          模组文件夹
         </label>
         <div className="row">
           <input
@@ -215,11 +215,11 @@ function Custom() {
             aria-describedby={error ? "custom-error" : undefined}
             onChange={(e) => setPath(e.target.value)}
           />
-          <Button icon={<FolderSearch size={15} />} disabled={locked} onClick={() => void pickFolder("Choose the folder to install mods into").then((d) => d && (setPath(d), void save(d)))}>
-            Browse
+          <Button icon={<FolderSearch size={15} />} disabled={locked} onClick={() => void pickFolder("选择要安装模组的文件夹").then((d) => d && (setPath(d), void save(d)))}>
+            浏览
           </Button>
           <Button kind="main" busy={busy === "save"} disabled={locked || !path.trim() || path.trim() === t?.exe} onClick={() => void save(path)}>
-            Save
+            保存
           </Button>
         </div>
         {error && (
@@ -234,10 +234,10 @@ function Custom() {
           {!t.current && (
             <div className="row">
               <Button kind="main" busy={busy === "use"} disabled={locked || !!t.error} onClick={() => void use()}>
-                Install mods here
+                把模组安装到这里
               </Button>
-              <Button kind="quiet" disabled={locked} onClick={() => void s.attempt(async () => s.setBoot(await api.forgetTarget(t.exe)), "Custom folder removed from the list. Its files stay.")}>
-                Remove
+              <Button kind="quiet" disabled={locked} onClick={() => void s.attempt(async () => s.setBoot(await api.forgetTarget(t.exe)), "已从列表中移除自定义文件夹。它的文件会保留。")}>
+                移除
               </Button>
             </div>
           )}
@@ -260,7 +260,7 @@ function Saves() {
   const run = async () => {
     if (!ask) return;
     setBusy(true);
-    const ok = await s.attempt(() => api.importSaves(ask.from.exe, ask.to.exe), `${ask.from.name} saves are now in ${ask.to.name}`);
+    const ok = await s.attempt(() => api.importSaves(ask.from.exe, ask.to.exe), `${ask.from.name} 的存档已导入到 ${ask.to.name}`);
     setBusy(false);
     if (ok) {
       setAsk(null);
@@ -268,26 +268,26 @@ function Saves() {
     }
   };
   const running = s.boot.targets.some((t) => t.running);
-  if (!list) return <section className="panel"><p className="soft">Looking for saves…</p></section>;
-  if (list.length < 2) return <section className="panel"><p className="soft">Set up both Vodka and Shadder to move saves between them.</p></section>;
+  if (!list) return <section className="panel"><p className="soft">正在查找存档…</p></section>;
+  if (list.length < 2) return <section className="panel"><p className="soft">同时设置 Vodka 和 Shadder 后，就可以在两者之间转移存档。</p></section>;
   return (
     <>
       <section className="panel">
-        <p className="soft">Import saves to keep playing the same game in another runner. The saves already there are backed up first (Settings, Game saves).</p>
+        <p className="soft">导入存档后，就可以在另一个运行器中继续玩同一个进度。目标位置已有的存档会先备份（设置 → 游戏存档）。</p>
         <ul className="save-list">
           {list.map((r) => (
             <li key={r.exe}>
               <span className={`dot ${r.saves ? "ok" : ""}`} />
               <b>{r.name}</b>
               <span className="soft num grow">
-                {r.saves ? `${r.saves.slots ? `${r.saves.slots} ${r.saves.slots === 1 ? "slot" : "slots"}` : "Saves found"}${r.saves.last ? ` · saved ${ago(r.saves.last)}` : ""}` : "No saves yet"}
+                {r.saves ? `${r.saves.slots ? `${r.saves.slots} 个槽位` : "已找到存档"}${r.saves.last ? ` · 上次保存于 ${ago(r.saves.last)}` : ""}` : "还没有存档"}
               </span>
               {r.saves &&
                 list
                   .filter((o) => o.exe !== r.exe)
                   .map((o) => (
                     <Button key={o.exe} icon={<ArrowRight size={15} />} disabled={running} onClick={() => check(r, o)}>
-                      Import into {o.name}
+                      导入到 {o.name}
                     </Button>
                   ))}
             </li>
@@ -296,13 +296,13 @@ function Saves() {
       </section>
       {ask && (
         <Modal
-          title={`Import ${ask.from.name} saves into ${ask.to.name}?`}
+          title={`将 ${ask.from.name} 的存档导入到 ${ask.to.name}？`}
           onClose={() => !busy && setAsk(null)}
           locked={busy}
           foot={
             <>
               <Button onClick={() => setAsk(null)} disabled={busy}>
-                Cancel
+                取消
               </Button>
               {ask.mods.length > 0 && (
                 <Button
@@ -313,29 +313,29 @@ function Saves() {
                     setAsk(null);
                   }}
                 >
-                  Copy the mods to {ask.to.name}
+                  把模组复制到 {ask.to.name}
                 </Button>
               )}
               <Button kind={ask.mods.length ? "danger" : "main"} busy={busy} onClick={() => void run()}>
-                {ask.mods.length ? "Import anyway" : "Import saves"}
+                {ask.mods.length ? "仍然导入" : "导入存档"}
               </Button>
             </>
           }
         >
           <p>
             {ask.to.saves
-              ? `${ask.to.name}'s own saves are replaced. Palm copies them to your save backups first, so you can restore them from Settings, Game saves.`
-              : `${ask.to.name} has no saves yet, so nothing is replaced.`}
+              ? `${ask.to.name} 自己的存档将被替换。Palm 会先把它们复制到存档备份中，你可以在「设置 → 游戏存档」里恢复。`
+              : `${ask.to.name} 还没有存档，因此不会替换任何内容。`}
           </p>
           {ask.mods.length > 0 && (
             <div className="note stack">
               <p>
                 <b>
-                  {ask.from.name} has {ask.mods.length} {ask.mods.length === 1 ? "mod" : "mods"} on that {ask.to.name} does not have.
+                  {ask.from.name} 启用了 {ask.mods.length} 个 {ask.to.name} 没有的模组。
                 </b>{" "}
-                A save made with mods may rely on them, so some things might not work in {ask.to.name}. Copying the mods over first is recommended.
+                用这些模组做出的存档可能依赖它们，所以在 {ask.to.name} 中有些东西可能无法正常工作。建议先把模组复制过去。
               </p>
-              <p className="soft">{ask.mods.map((m) => m.name).join(", ")}</p>
+              <p className="soft">{ask.mods.map((m) => m.name).join("、")}</p>
             </div>
           )}
         </Modal>
@@ -361,15 +361,15 @@ export function Runners() {
   const [copying, setCopying] = useState<{ from: string; to: string } | null>(null);
   return (
     <>
-      <Head title="Runners" text={s.boot.runner?.running ? `${s.boot.runner.name} is running. Close the game to switch.` : "Each runner keeps its own mods. Switching changes nothing on disk."} />
+      <Head title="运行器" text={s.boot.runner?.running ? `${s.boot.runner.name} 正在运行。关闭游戏后才能切换。` : "每个运行器都有各自的模组。切换不会改动磁盘上的任何内容。"} />
       <Tabs
-        label="Runner type"
+        label="运行器类型"
         value={tab}
         onChange={setTab}
         items={[
-          ["official", "Official", 2],
-          ["custom", "Custom"],
-          ["saves", "Saves"],
+          ["official", "官方", 2],
+          ["custom", "自定义"],
+          ["saves", "存档"],
         ]}
       />
       <div className="page-swap runners" key={tab}>

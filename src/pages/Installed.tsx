@@ -5,10 +5,10 @@ import { Art, Button, Category, Empty, Findings, gameMoved, Get, Head, Modal, Sw
 import { Share } from "./Share";
 import { Transfer } from "./Transfer";
 
-const STATE = { on: "On", off: "Off", partly: "Partly on", fixed: "Always on", damaged: "Files missing" };
+const STATE = { on: "已启用", off: "已关闭", partly: "部分启用", fixed: "始终启用", damaged: "文件缺失" };
 const NEEDS: Record<string, string> = { vise: "VISE", vicehook: "ViceHook", "scripthook-vi": "ScriptHook VI" };
 const base = (p: string) => p.replace(/^.*[\\/]/, "");
-const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
+const files = (n: number) => `${n} 个文件`;
 function Remove({ mod, onClose }: { mod: Installed; onClose: () => void }) {
   const s = useStore();
   const [p, setP] = useState<Preview | null>(null);
@@ -22,7 +22,7 @@ function Remove({ mod, onClose }: { mod: Installed; onClose: () => void }) {
     setBusy(true);
     try {
       const kept = await api.uninstall(id, all);
-      s.toast(kept.length ? `Uninstalled. ${files(kept.length)} changed since the install stayed in place.` : "Uninstalled");
+      s.toast(kept.length ? `已卸载。安装后修改过的 ${files(kept.length)} 保留在原处。` : "已卸载");
       onClose();
       await s.reload();
     } catch (e) {
@@ -33,16 +33,16 @@ function Remove({ mod, onClose }: { mod: Installed; onClose: () => void }) {
 
   return (
     <Modal
-      title={`Uninstall ${info.name}?`}
+      title={`卸载 ${info.name}？`}
       onClose={onClose}
       locked={busy}
       foot={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            取消
           </Button>
           <Button kind="danger" busy={busy} disabled={!p} onClick={go}>
-            Uninstall
+            卸载
           </Button>
         </>
       }
@@ -55,25 +55,24 @@ function Remove({ mod, onClose }: { mod: Installed; onClose: () => void }) {
       {p && (
         <>
           {p.dependents.length > 0 && (
-            <p className="bad-text">These mods need it and will stop working: {p.dependents.join(", ")}</p>
+            <p className="bad-text">这些模组依赖它，卸载后将无法使用：{p.dependents.join("、")}</p>
           )}
           <p>
-            {files(p.remove.length)} will be removed
-            {p.restore.length ? `, and the originals of ${files(p.restore.length)} put back` : ""}. Palm keeps a backup, so you can
-            undo this in Settings.
+            将移除 {files(p.remove.length)}{p.restore.length ? `，并恢复 ${files(p.restore.length)} 的原始文件` : ""}。Palm 会保留备份，你可以
+            在设置中撤销此操作。
           </p>
-          {p.kept.length > 0 && <p className="soft">{files(p.kept.length)} in your game folder changed since, probably through a game update, so Palm leaves them as they are.</p>}
-      {p.missing.length > 0 && <p className="soft">Already gone: {files(p.missing.length)}.</p>}
+          {p.kept.length > 0 && <p className="soft">游戏文件夹中的 {files(p.kept.length)} 之后发生了变化（可能是游戏更新导致的），Palm 会把它们保持原样。</p>}
+      {p.missing.length > 0 && <p className="soft">已不存在：{files(p.missing.length)}。</p>}
           {p.changed.length > 0 && (
             <>
-              <p>Changed since install, by you or by the mod:</p>
+              <p>安装后发生变更的文件（由你或模组改动）：</p>
               <ul className="paths">
                 {p.changed.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
               <label className="check">
-                <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Remove these too
+                <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> 同时移除这些
               </label>
             </>
           )}
@@ -108,7 +107,7 @@ function Options({ id, name, paths, onClose }: { id: string; name: string; paths
     setBusy(true);
     try {
       await api.writeOptions(id, path, was!, was!.includes("\r\n") ? now.replace(/\n/g, "\r\n") : now);
-      s.toast(`${base(path)} saved`);
+      s.toast(`${base(path)} 已保存`);
       onClose();
     } catch (e) {
       setError(String(e));
@@ -118,22 +117,22 @@ function Options({ id, name, paths, onClose }: { id: string; name: string; paths
   return (
     <Modal
       wide
-      title={`${name} settings`}
+      title={`${name} 设置`}
       onClose={onClose}
       locked={busy}
       foot={
         <>
           <Button onClick={onClose} disabled={busy}>
-            {changed ? "Discard changes" : "Close"}
+            {changed ? "放弃更改" : "关闭"}
           </Button>
           <Button kind="main" busy={busy} disabled={!changed} onClick={save}>
-            Save
+            保存
           </Button>
         </>
       }
     >
       {paths.length > 1 && (
-        <select value={path} disabled={changed} onChange={(e) => setPath(e.target.value)} aria-label="File">
+        <select value={path} disabled={changed} onChange={(e) => setPath(e.target.value)} aria-label="文件">
           {paths.map((p) => (
             <option key={p} value={p}>
               {base(p)}
@@ -149,7 +148,7 @@ function Options({ id, name, paths, onClose }: { id: string; name: string; paths
       {was !== null && (
         <textarea className="edit" spellCheck={false} aria-label={base(path)} value={now} onChange={(e) => setNow(e.target.value)} />
       )}
-      <p className="soft">Most mods read this when the game starts. What each line does is up to the mod's author.</p>
+      <p className="soft">大多数模组会在游戏启动时读取此文件。每一行的作用由模组作者决定。</p>
     </Modal>
   );
 }
@@ -172,25 +171,25 @@ export function Sets({ brief }: { brief?: boolean }) {
   if (!all || !s.boot.runner) return null;
   const stop = busy || s.boot.runner.running;
   const free = (name ?? "").trim();
-  const save = () => void run("save", free, `${free} saved`).then((ok) => ok && setName(null));
+  const save = () => void run("save", free, `已保存组合「${free}」`).then((ok) => ok && setName(null));
   return (
-    <div className="sets" role="group" aria-label="Mod sets">
-      <b>Mod sets</b>
+    <div className="sets" role="group" aria-label="模组组合">
+      <b>模组组合</b>
       <Button
         kind={all.paused ? "main" : "plain"}
         disabled={stop}
-        onClick={() => void (all.paused ? run("back", "", "Your mods are back on") : run("off", "", "All mods are off. Turn them back on here."))}
+        onClick={() => void (all.paused ? run("back", "", "你的模组已恢复启用") : run("off", "", "已关闭全部模组，可在此重新开启。"))}
       >
-        {all.paused ? "Turn mods back on" : "Turn all mods off"}
+        {all.paused ? "重新启用模组" : "关闭全部模组"}
       </Button>
       <div className="chips">
         {all.sets.map((x) => (
           <span key={x.name} className="chip">
-            <button type="button" aria-pressed={x.active} disabled={stop} title={`Turn on only the mods in ${x.name}`} onClick={() => void run("use", x.name, `${x.name} is on`)}>
+            <button type="button" aria-pressed={x.active} disabled={stop} title={`只启用 ${x.name} 中的模组`} onClick={() => void run("use", x.name, `已启用 ${x.name}`)}>
               {x.name}
             </button>
             {!brief && (
-              <button type="button" className="icon" aria-label={`Delete the set ${x.name}`} onClick={() => setDrop(x.name)}>
+              <button type="button" className="icon" aria-label={`删除组合 ${x.name}`} onClick={() => setDrop(x.name)}>
                 <X size={13} />
               </button>
             )}
@@ -199,40 +198,40 @@ export function Sets({ brief }: { brief?: boolean }) {
       </div>
       {!brief && (
         <Button kind="quiet" disabled={busy} onClick={() => setName("")}>
-          Save as a set
+          保存为组合
         </Button>
       )}
       {name !== null && (
         <Modal
-          title="Save as a set"
+          title="保存为组合"
           onClose={() => setName(null)}
           foot={
             <Button kind="main" busy={busy} disabled={!free} onClick={save}>
-              {all.sets.some((x) => x.name === free) ? "Replace set" : "Save set"}
+              {all.sets.some((x) => x.name === free) ? "替换组合" : "保存组合"}
             </Button>
           }
         >
           <label className="field">
-            Name
-            <input data-focus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && free && save()} placeholder="Realistic" />
+            名称
+            <input data-focus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && free && save()} placeholder="例如：写实风格" />
           </label>
-          <p className="soft">Palm remembers which mods are on now. Choosing the set later turns exactly those on and every other mod off, including mods you add after today.</p>
+          <p className="soft">Palm 会记住现在启用的模组。之后选择该组合时，将只启用这些模组并关闭其他所有模组（包括你今天之后新增的模组）。</p>
         </Modal>
       )}
       {drop && (
         <Modal
-          title={`Delete the set ${drop}?`}
+          title={`删除组合 ${drop}？`}
           onClose={() => setDrop("")}
           foot={
             <>
-              <Button onClick={() => setDrop("")}>Cancel</Button>
+              <Button onClick={() => setDrop("")}>取消</Button>
               <Button kind="danger" busy={busy} onClick={() => void run("delete", drop).then(() => setDrop(""))}>
-                Delete set
+                删除组合
               </Button>
             </>
           }
         >
-          <p>Your mods stay installed and stay as they are.</p>
+          <p>你的模组仍保持安装状态，不会发生任何变化。</p>
         </Modal>
       )}
     </div>
@@ -250,16 +249,16 @@ function Note({ uid, name }: { uid: string; name: string }) {
     if (now === was) return;
     const { [uid]: _, ...notes } = settings.notes;
     if (now) notes[uid] = now;
-    void s.attempt(async () => s.setBoot(await api.saveSettings({ ...settings, notes })), now ? "Note saved" : "Note removed");
+    void s.attempt(async () => s.setBoot(await api.saveSettings({ ...settings, notes })), now ? "备注已保存" : "备注已移除");
   };
   return (
     <label className="field">
-      Your note
+      你的备注
       <input
         maxLength={200}
         value={text}
-        aria-label={`Your note on ${name}`}
-        placeholder="For example, the key that opens its menu"
+        aria-label={`关于 ${name} 的备注`}
+        placeholder="例如：打开其菜单的快捷键"
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -290,7 +289,7 @@ function Row({ mod, onRemove }: { mod: Installed; onRemove: () => void }) {
         <Art mod={r.info} />
         <div className="who">
           <b>{r.info.name}</b>
-          <small>{[r.version, r.info.author || "Added by hand", on && mod.vodka.kind === "none" && "Not tested on Vodka"].filter(Boolean).join(" · ")}</small>
+          <small>{[r.version, r.info.author || "手动添加", on && mod.vodka.kind === "none" && "未在 Vodka 测试"].filter(Boolean).join(" · ")}</small>
           {note && <small className="mine">{note}</small>}
         </div>
         {on && health.verdict !== "green" && (
@@ -305,7 +304,7 @@ function Row({ mod, onRemove }: { mod: Installed; onRemove: () => void }) {
           <Switch
             on={on}
             disabled={busy || running}
-            label={`${on ? "Turn off" : "Turn on"} ${r.info.name}`}
+            label={`${on ? "关闭" : "启用"} ${r.info.name}`}
             onChange={async (v) => {
               setBusy(true);
               await s.attempt(() => (vise ? api.toggleVise(v) : api.setEnabled(r.id, v)));
@@ -314,7 +313,7 @@ function Row({ mod, onRemove }: { mod: Installed; onRemove: () => void }) {
             }}
           />
         )}
-        <button type="button" className="icon" aria-expanded={open} aria-label={`Details of ${r.info.name}`} onClick={() => setOpen(!open)}>
+        <button type="button" className="icon" aria-expanded={open} aria-label={`${r.info.name} 的详情`} onClick={() => setOpen(!open)}>
           <ChevronDown size={18} />
         </button>
       </div>
@@ -323,29 +322,29 @@ function Row({ mod, onRemove }: { mod: Installed; onRemove: () => void }) {
           <div className="row">
             <Category id={r.info.category} />
             <VodkaTag word={mod.vodka} />
-            <small>Installed {day(r.installedAt)}</small>
+            <small>安装于 {day(r.installedAt)}</small>
           </div>
           {r.adopted && (
-            <p className="soft">This was already in your mods folder. Palm tracks this one file, but not any extra files the mod may use.</p>
+            <p className="soft">这个文件原本就在你的模组文件夹中。Palm 只跟踪这一个文件，不跟踪模组可能用到的其他文件。</p>
           )}
-          {r.needs.length > 0 && <p className="soft">Needs {r.needs.map((n) => NEEDS[n] ?? n).join(", ")}</p>}
+          {r.needs.length > 0 && <p className="soft">需要 {r.needs.map((n) => NEEDS[n] ?? n).join("、")}</p>}
           <Findings list={health.findings.filter((f) => f.level === "block" || f.level === "warn")} />
           {gameMoved(mod) && (
-            <Button icon={<Check size={15} />} onClick={() => void s.attempt(() => api.stillWorks([r.id]), "Noted").then(s.reload)}>
-              It still works
+            <Button icon={<Check size={15} />} onClick={() => void s.attempt(() => api.stillWorks([r.id]), "已记录").then(s.reload)}>
+              它仍然可用
             </Button>
           )}
           <Note uid={r.info.uid} name={r.info.name} />
           <details>
             <summary>
               {files(r.files.length)}
-              {r.files.some((f) => f.game) && ", some in your game folder. They stay replaced until you uninstall this mod"}
+              {r.files.some((f) => f.game) && "，其中一些位于你的游戏文件夹。在你卸载此模组之前，它们会一直保持替换状态"}
             </summary>
             <ul className="paths">
               {r.files.map((f) => (
                 <li key={f.path}>
                   {f.path}
-                  {f.backup ? " (original kept)" : ""}
+                  {f.backup ? "（已保留原文件）" : ""}
                 </li>
               ))}
             </ul>
@@ -353,22 +352,22 @@ function Row({ mod, onRemove }: { mod: Installed; onRemove: () => void }) {
           <div className="row">
             {options.length > 0 && (
               <Button icon={<SlidersHorizontal size={15} />} onClick={() => setEditing(true)}>
-                Mod settings
+                模组设置
               </Button>
             )}
-            {r.info.repo && <Button onClick={() => s.openMod(r.info.uid)}>Details</Button>}
+            {r.info.repo && <Button onClick={() => s.openMod(r.info.uid)}>详情</Button>}
             {r.info.page && (
               <Button icon={<ExternalLink size={15} />} onClick={() => void s.attempt(() => api.openUrl(r.info.page))}>
-                Original page
+                原页面
               </Button>
             )}
             {r.files[0] && (
               <Button icon={<FolderOpen size={15} />} onClick={() => void s.attempt(() => api.reveal(r.files[0].path.replace(/[\\/][^\\/]+$/, "")))}>
-                Open folder
+                打开文件夹
               </Button>
             )}
             <Button kind="danger" icon={<Trash2 size={15} />} onClick={onRemove} disabled={running}>
-              Uninstall
+              卸载
             </Button>
           </div>
         </div>
@@ -392,8 +391,8 @@ function ByHand({ list }: { list: Loose[] }) {
   const stop = busy || s.boot.runner?.running;
   return (
     <section>
-      <h2>Added by hand</h2>
-      <p className="soft">Already in your {s.boot.runner?.name ?? "Vodka"} folder. Manage one to check and uninstall it with Palm.</p>
+      <h2>手动添加</h2>
+      <p className="soft">这些文件已经存在于你的 {s.boot.runner?.name ?? "Vodka"} 文件夹中。点击「接管」即可用 Palm 检查并卸载它。</p>
       <ul className="mods tight">
         {list.map((f) => (
           <li key={f.path} className={`mod ${f.enabled ? "" : "dim"}`}>
@@ -402,16 +401,16 @@ function ByHand({ list }: { list: Loose[] }) {
                 <b className="path">{f.name}</b>
                 <small>
                   {size(f.size)}
-                  {f.shadowed ? ". Skipped, because another file has the same name" : ""}
+                  {f.shadowed ? "。已跳过，因为有同名文件优先加载" : ""}
                 </small>
               </div>
-              <Button kind="quiet" disabled={stop} onClick={() => void run(() => api.adopt(f.path), "Palm now manages it")}>
-                Manage
+              <Button kind="quiet" disabled={stop} onClick={() => void run(() => api.adopt(f.path), "Palm 现在接管了它")}>
+                接管
               </Button>
               <Switch
                 on={f.enabled}
                 disabled={stop}
-                label={`${f.enabled ? "Turn off" : "Turn on"} ${f.name}`}
+                label={`${f.enabled ? "关闭" : "启用"} ${f.name}`}
                 onChange={(on) => void run(() => api.toggleFile(f.path, on))}
               />
             </div>
@@ -422,9 +421,9 @@ function ByHand({ list }: { list: Loose[] }) {
   );
 }
 
-const SORTS: Record<string, string> = { attention: "Problems first", name: "Name", changed: "Last changed", type: "Type of mod" };
+const SORTS: Record<string, string> = { attention: "问题优先", name: "名称", changed: "最近变更", type: "模组类型" };
 const VERDICT = { red: 0, yellow: 1, green: 2 };
-const typeOf = (m: Installed) => CATEGORIES[m.record.info.category] ?? "Other";
+const typeOf = (m: Installed) => CATEGORIES[m.record.info.category] ?? "其他";
 // Kept while the app runs.
 const kept = { sort: "attention" };
 
@@ -465,10 +464,10 @@ export function InstalledPage() {
   const groups = sort === "type" ? [...new Set(list.map(typeOf))].map((t) => [t, list.filter((m) => typeOf(m) === t)] as const) : [["", list] as const];
   const waiting = s.installed.filter((m) => s.updates?.updates[m.record.id] && !s.jobs[m.record.info.uid]);
   const none: Record<string, [string, string]> = {
-    attention: ["Nothing needs a look", "Palm found no problem with the mods that are on."],
-    updates: ["No updates waiting", "Press Check for updates to ask again."],
-    off: ["No mods are off", "Mods you switch off show up here."],
-    hand: ["No loose files", "Mods you put in Vodka's folders yourself show up here."],
+    attention: ["没有需要关注的模组", "Palm 没有发现已启用模组存在问题。"],
+    updates: ["没有等待的更新", "点击「检查更新」可再次查询。"],
+    off: ["没有已关闭的模组", "你关闭的模组会显示在这里。"],
+    hand: ["没有散落的文件", "你手动放进 Vodka 文件夹的模组会显示在这里。"],
   };
   const fromFile = async () => {
     const p = await pickMod();
@@ -477,16 +476,16 @@ export function InstalledPage() {
   return (
     <>
       <Head
-        title="Your mods"
+        title="我的模组"
         text={
           s.boot.runner?.running
-            ? `${s.boot.runner.name} is running. Close the game to change your mods.`
+            ? `${s.boot.runner.name} 正在运行。关闭游戏后才能更改模组。`
             : s.boot.targets.length > 1 && s.boot.runner
-              ? `Mods in ${s.boot.runner.name}. Switch runner at the bottom left.`
+              ? `${s.boot.runner.name} 中的模组。可在左下角切换运行器。`
               : undefined
         }
       >
-        {Object.keys(s.jobs).some((k) => k.includes(":\\")) && <small>Installing your file</small>}
+        {Object.keys(s.jobs).some((k) => k.includes(":\\")) && <small>正在安装你的文件</small>}
         {waiting.length > 1 && (
           <Button
             kind="main"
@@ -494,7 +493,7 @@ export function InstalledPage() {
             disabled={s.boot.runner?.running}
             onClick={() => waiting.forEach((m) => s.install({ key: m.record.info.uid, name: m.record.info.name }))}
           >
-            Update all ({waiting.length})
+            全部更新（{waiting.length}）
           </Button>
         )}
         <Button
@@ -507,30 +506,30 @@ export function InstalledPage() {
             setBusy(false);
           }}
         >
-          Check for updates
+          检查更新
         </Button>
         <Button icon={<Package size={16} />} onClick={() => void fromFile()}>
-          Install from file
+          从文件安装
         </Button>
         <Button icon={<Share2 size={16} />} onClick={() => setSharing(true)}>
-          Share list
+          分享列表
         </Button>
         {s.boot.targets.length > 1 && (
           <Button icon={<Copy size={16} />} onClick={() => setCopying(true)}>
-            {s.boot.targets.length > 2 ? "Copy to another runner" : `Copy to ${s.boot.targets[1].name}`}
+            {s.boot.targets.length > 2 ? "复制到另一个运行器" : `复制到 ${s.boot.targets[1].name}`}
           </Button>
         )}
       </Head>
       <Tabs
-        label="Show"
+        label="显示"
         value={view}
         onChange={(v) => s.setView("installed", v)}
         items={[
-          ["all", "All mods", parts.all.length],
-          ["attention", "Needs a look", parts.attention.length],
-          ["updates", "Updates", parts.updates.length],
-          ["off", "Turned off", parts.off.length],
-          ["hand", "Added by hand", hand.length],
+          ["all", "全部模组", parts.all.length],
+          ["attention", "需要关注", parts.attention.length],
+          ["updates", "更新", parts.updates.length],
+          ["off", "已关闭", parts.off.length],
+          ["hand", "手动添加", hand.length],
         ]}
       />
       {(view === "all" || view === "off") && <Sets />}
@@ -538,14 +537,14 @@ export function InstalledPage() {
         <div className="tools slim">
           <label className="search">
             <Search size={17} aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your mods and notes" aria-label="Search installed mods" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索你的模组和备注" aria-label="搜索已安装的模组" />
             {q && (
-              <button type="button" className="icon" aria-label="Clear search" onClick={() => setQ("")}>
+              <button type="button" className="icon" aria-label="清除搜索" onClick={() => setQ("")}>
                 <X size={16} />
               </button>
             )}
           </label>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="排序方式">
             {Object.entries(SORTS).map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -568,15 +567,15 @@ export function InstalledPage() {
       {!list.length &&
         !(hand.length && (view === "all" || view === "hand")) &&
         (q ? (
-          <Empty title="No mods match" text="Try fewer words or another tab.">
-            <Button onClick={() => setQ("")}>Clear search</Button>
+          <Empty title="没有匹配的模组" text="试试减少关键词，或换一个标签页。">
+            <Button onClick={() => setQ("")}>清除搜索</Button>
           </Empty>
         ) : view !== "all" ? (
           <Empty title={none[view][0]} text={none[view][1]} />
         ) : (
-          <Empty title="Nothing installed yet" text="Mods you install appear here, where you can switch them off or remove them. You can also drop a mod file on this window.">
+          <Empty title="还没有安装任何模组" text="安装的模组会显示在这里，你可以关闭或移除它们。也可以把模组文件直接拖到此窗口。">
             <Button kind="main" onClick={() => s.go("discover")}>
-              Discover mods
+              发现模组
             </Button>
           </Empty>
         ))}

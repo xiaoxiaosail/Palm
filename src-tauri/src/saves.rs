@@ -56,7 +56,7 @@ fn read(dir: &Path) -> Result<(String, u64)> {
     let (mut hash, mut size) = (Sha256::new(), 0);
     for rel in fsx::walk(dir)? {
         size += fs::metadata(dir.join(&rel))?.len();
-        ensure!(size < MOST, "The save folder is unusually large, so Palm did not copy it");
+        ensure!(size < MOST, "存档文件夹异常大，因此 Palm 没有复制它");
         hash.update(rel.as_bytes());
         hash.update(fsx::sha256_file(&dir.join(&rel))?);
     }
@@ -109,7 +109,7 @@ pub fn keep(store: &Path, titles: &[PathBuf], why: &str, by_hand: bool) -> Resul
         for (i, d) in from.iter().enumerate() {
             copy_dir(d, &dir.join(i.to_string()))?;
         }
-        ensure!(read()?.0 == sha, "The game was saving at that moment. Try again.");
+        ensure!(read()?.0 == sha, "游戏当时正在写入存档。请重试。");
         let c = Copy { id: id.clone(), at: chrono::Utc::now().to_rfc3339(), why: why.into(), by_hand, size, sha: sha.clone(), from: from.clone() };
         fsx::write_json(&dir.join("copy.json"), &c)?; // last: a copy without it is not listed
         Ok(c)
@@ -126,13 +126,13 @@ pub fn keep(store: &Path, titles: &[PathBuf], why: &str, by_hand: bool) -> Resul
 }
 
 pub fn forget(store: &Path, id: &str) -> Result<()> {
-    ensure!(list(store).iter().any(|c| c.id == id), "This copy no longer exists");
+    ensure!(list(store).iter().any(|c| c.id == id), "此副本已不存在");
     Ok(fs::remove_dir_all(store.join(id))?)
 }
 
 /// Put a copy back where it came from. The caller copies the present saves first.
 pub fn restore(store: &Path, id: &str) -> Result<()> {
-    let c = list(store).into_iter().find(|c| c.id == id).context("This copy no longer exists")?;
+    let c = list(store).into_iter().find(|c| c.id == id).context("此副本已不存在")?;
     let beside = |d: &Path, s: &str| d.with_file_name(format!("saves.palm-{s}"));
     // Everything is copied before anything is swapped.
     for (i, d) in c.from.iter().enumerate() {
@@ -144,7 +144,7 @@ pub fn restore(store: &Path, id: &str) -> Result<()> {
     for d in &c.from {
         let (new, old) = (beside(d, "new"), beside(d, "old"));
         let swap = || -> Result<()> {
-            ensure!(!old.exists(), "{} is left over from an earlier restore. Move it away first.", old.display());
+            ensure!(!old.exists(), "{} 是之前还原存档时遗留的。请先把它移走。", old.display());
             if d.exists() {
                 fsx::rename_new(d, &old)?;
             }
@@ -161,7 +161,7 @@ pub fn restore(store: &Path, id: &str) -> Result<()> {
             for d in &c.from {
                 let _ = fs::remove_dir_all(beside(d, "new"));
             }
-            return Err(e.context("Your saves were left as they were"));
+            return Err(e.context("你的存档已保持原样"));
         }
         done.push(d);
     }
@@ -196,13 +196,13 @@ pub fn summary(title: &Path) -> Option<Summary> {
 /// Replace the saves in `to` with a copy of those in `from`. The caller copies `to`'s saves first.
 pub fn import(from: &Path, to: &Path) -> Result<()> {
     let src = from.join("saves");
-    ensure!(fsx::walk(&src).is_ok_and(|f| !f.is_empty()), "There are no saves to import");
+    ensure!(fsx::walk(&src).is_ok_and(|f| !f.is_empty()), "没有可导入的存档");
     let (dst, new, old) = (to.join("saves"), to.join("saves.palm-new"), to.join("saves.palm-old"));
-    ensure!(!old.exists(), "{} is left over from an earlier change. Move it away first.", old.display());
+    ensure!(!old.exists(), "{} 是之前更改时遗留的。请先把它移走。", old.display());
     let _ = fs::remove_dir_all(&new);
     let copied = || -> Result<()> {
         copy_dir(&src, &new)?;
-        ensure!(read(&src)?.0 == read(&new)?.0, "The game was saving at that moment. Try again.");
+        ensure!(read(&src)?.0 == read(&new)?.0, "游戏当时正在写入存档。请重试。");
         Ok(())
     };
     copied().inspect_err(|_| {
@@ -214,7 +214,7 @@ pub fn import(from: &Path, to: &Path) -> Result<()> {
     if let Err(e) = fsx::rename_new(&new, &dst) {
         let _ = fsx::rename_new(&old, &dst);
         let _ = fs::remove_dir_all(&new);
-        return Err(e.context("Your saves were left as they were"));
+        return Err(e.context("你的存档已保持原样"));
     }
     let _ = fs::remove_dir_all(&old);
     Ok(())

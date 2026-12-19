@@ -24,7 +24,7 @@ pub struct Launcher {
 pub fn validate(exe: &Path) -> Result<()> {
     ensure!(
         exe.is_absolute() && exe.is_file() && exe.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")),
-        "Choose your launcher's .exe file"
+        "请选择启动器的 .exe 文件"
     );
     Ok(())
 }
@@ -47,7 +47,7 @@ pub fn find(chosen: Option<&Path>, r: &Runner, cfg: Option<&LauncherConfig>, loc
     // Quick play uses the launcher's saved settings, so they must point at this copy of Vodka.
     let direct = file.eq_ignore_ascii_case(VODKA) && cfg.and_then(|c| c.runner.as_deref()).is_some_and(|p| runner::same_path(p, &r.exe));
     let name = match file.to_ascii_lowercase().as_str() {
-        "vodka-launcher.exe" => "Vodka's launcher".into(),
+        "vodka-launcher.exe" => "Vodka 启动器".into(),
         "americaslauncher.exe" => "AmericasLauncher".into(),
         _ => file[..file.len() - 4].into(),
     };
@@ -62,12 +62,12 @@ pub fn start(l: &Launcher) -> Result<()> {
         fn ShellExecuteW(hwnd: isize, verb: *const u16, file: *const u16, args: *const u16, dir: *const u16, show: i32) -> isize;
     }
     let wide = |s: &std::ffi::OsStr| s.encode_wide().chain([0]).collect::<Vec<_>>();
-    let (file, dir) = (wide(l.path.as_os_str()), wide(l.path.parent().context("No folder")?.as_os_str()));
+    let (file, dir) = (wide(l.path.as_os_str()), wide(l.path.parent().context("没有所在文件夹")?.as_os_str()));
     let args = wide(if l.direct { "--play" } else { "" }.as_ref());
     // SAFETY: every pointer is null or a live NUL-terminated buffer; 1 is SW_SHOWNORMAL.
     let code = unsafe { ShellExecuteW(0, std::ptr::null(), file.as_ptr(), args.as_ptr(), dir.as_ptr(), 1) };
     if code <= 32 {
-        bail!("Windows could not start {} (code {code})", l.path.display());
+        bail!("Windows 无法启动 {}（代码 {code}）", l.path.display());
     }
     Ok(())
 }

@@ -55,19 +55,19 @@ pub fn piece(rec: &Record, from: &Runner) -> Piece {
     for f in &rec.files {
         let shown = f.path.display().to_string();
         if f.game {
-            p.skipped.push((shown, "A game archive. Both runners use your game folder, so it is already there.".into()));
+            p.skipped.push((shown, "这是一个游戏档案。两个运行器共用你的游戏文件夹，所以它已经在那里了。".into()));
             continue;
         }
         let Some((at, on)) = f.locate() else {
-            p.skipped.push((shown, format!("Missing from {}.", from.name)));
+            p.skipped.push((shown, format!("在 {} 中缺失。", from.name)));
             continue;
         };
         let Some((root, rel)) = place(&f.path, from) else {
-            p.skipped.push((shown, format!("Outside {}'s folders.", from.name)));
+            p.skipped.push((shown, format!("位于 {} 的文件夹之外。", from.name)));
             continue;
         };
         if never(&rel) {
-            p.skipped.push((shown, format!("Belongs to {} only.", from.name)));
+            p.skipped.push((shown, format!("仅属于 {}。", from.name)));
             continue;
         }
         if !on && f.slot.is_some() {
@@ -92,7 +92,7 @@ pub fn piece(rec: &Record, from: &Runner) -> Piece {
         let own = f.path.parent().map(|d| d.join(f.path.file_stem().unwrap_or_default()));
         for e in own.and_then(|d| fsx::walk(&d).ok().map(|w| (d, w))).into_iter().flat_map(|(d, w)| w.into_iter().map(move |r| d.join(r))) {
             if e.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")) && !rec.files.iter().any(|r| same_path(&r.path, &e)) {
-                p.skipped.push((e.display().to_string(), "A program the mod's setup added. Palm does not copy programs: run the mod's setup again there.".into()));
+                p.skipped.push((e.display().to_string(), "这是模组自带的安装程序添加的程序。Palm 不复制程序：请在目标运行器中重新运行该模组的安装程序。".into()));
             }
         }
     }
@@ -152,16 +152,16 @@ pub fn preview(records: &[Record], all: &[Record], from: &Runner, to: &Runner) -
                 id: rec.id.clone(),
                 name: rec.info.name.clone(),
                 version: rec.version.clone(),
-                there: there.map(|t| t.version.clone().unwrap_or_else(|| "unknown version".into())),
+                there: there.map(|t| t.version.clone().unwrap_or_else(|| "未知版本".into())),
                 skipped: p.skipped.clone(),
                 ..Default::default()
             };
             if let Some(v) = newer_there(rec, all, to) {
-                it.blocked = Some(format!("{} already has a newer version ({v}). Copying would undo that update.", to.name));
+                it.blocked = Some(format!("{} 已经有更新的版本（{v}）。复制会撤销那次更新。", to.name));
                 return it;
             }
             if p.plan.files.is_empty() {
-                it.blocked = Some("Nothing in it can be copied.".into());
+                it.blocked = Some("其中没有可以复制的内容。".into());
                 return it;
             }
             let targets = match library::targets(to, &p.plan, None) {
@@ -174,7 +174,7 @@ pub fn preview(records: &[Record], all: &[Record], from: &Runner, to: &Runner) -
             for ((f, target), src) in p.plan.files.iter().zip(&targets).zip(&p.from) {
                 let shown = target.display().to_string();
                 if let Some(o) = all.iter().find(|o| o.info.uid != rec.info.uid && o.owns(target)) {
-                    it.blocked = Some(format!("{shown} belongs to {} there. Uninstall that first.", o.info.name));
+                    it.blocked = Some(format!("{shown} 在目标位置属于 {}。请先卸载它。", o.info.name));
                 } else if !target.exists() {
                     it.add += 1;
                 } else if matches!((fsx::sha256_file(target), fsx::sha256_file(src)), (Ok(a), Ok(b)) if a == b) {
@@ -248,7 +248,7 @@ mod tests {
         let mut older = all.iter().find(|r| same_path(&r.runner_dir, &a.dir)).unwrap().clone();
         older.version = Some("1.1".into());
         assert_eq!(newer_there(&older, &all, &b).as_deref(), Some("1.2"));
-        assert!(preview(&[older.clone()], &all, &a, &b)[0].blocked.as_deref().is_some_and(|w| w.contains("newer version")));
+        assert!(preview(&[older.clone()], &all, &a, &b)[0].blocked.as_deref().is_some_and(|w| w.contains("更新的版本")));
         older.version = Some("1.2".into());
         assert!(newer_there(&older, &all, &b).is_none(), "the same version may be copied again");
 

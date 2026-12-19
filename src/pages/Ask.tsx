@@ -4,9 +4,9 @@ import { api, pickMod, size, type NewFile, type Place, type Review } from "../ap
 import type { Ask } from "../install";
 import { Button, Findings, Modal, useStore } from "../ui";
 
-const OVERLAP = ["Another mod uses the same files", "Replaces files already there", "Would replace part of Vodka"];
-const CHOOSE = "Choose a version";
-const GAME = "Replaces game files";
+const OVERLAP = ["另一个模组使用了相同的文件", "会替换已存在的文件", "会替换 Vodka 的部分文件"];
+const CHOOSE = "请选择版本";
+const GAME = "会替换游戏文件";
 
 export function AskDialog({ ask }: { ask: Ask }) {
   return ask.review ? <Problem ask={ask} first={ask.review} /> : <ByHand ask={ask} />;
@@ -45,42 +45,42 @@ function ByHand({ ask }: { ask: Ask }) {
   }, [opened, ask.uid]);
   return (
     <Modal
-      title="This one needs you"
+      title="这个模组需要你手动处理"
       onClose={close}
       foot={
         <>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>取消</Button>
           {mod?.page && (
             <Button kind={opened ? undefined : "main"} icon={<ExternalLink size={15} />} onClick={() => void s.attempt(() => api.openUrl(mod.page)).then(() => setOpened(true))}>
-              Open its page
+              打开模组页面
             </Button>
           )}
           <Button onClick={() => void pickMod().then((path) => path && ask.answer({ path }))}>
-            Choose the file
+            选择文件
           </Button>
         </>
       }
     >
       <p>
-        Palm cannot download {ask.name} for you. {ask.manual}
+        Palm 无法替你下载 {ask.name}。{ask.manual}
       </p>
       {maybe.length > 0 ? (
         <>
-          <p>A new download arrived, but Palm is not sure it is {ask.name}. Is this it?</p>
+          <p>检测到了新的下载文件，但 Palm 不确定它是不是 {ask.name}。是这个吗？</p>
           {maybe.map((f) => (
             <div key={f.path} className="row">
               <b className="path">{f.name}</b>
               <small>{size(f.size)}</small>
-              <Button onClick={() => ask.answer({ path: f.path })}>Install this file</Button>
+              <Button onClick={() => ask.answer({ path: f.path })}>安装这个文件</Button>
             </div>
           ))}
         </>
       ) : opened ? (
         <p className="waiting" role="status">
-          <Loader2 size={17} className="spin" /> Press Download on the page. Palm installs the file as soon as it is in your Downloads folder.
+          <Loader2 size={17} className="spin" /> 请在页面上点击下载。文件一旦进入你的「下载」文件夹，Palm 就会立即安装。
         </p>
       ) : (
-        <p>Open its page and press Download there. Palm then finds the file in your Downloads folder, checks it and installs it.</p>
+        <p>打开模组页面并在那里点击下载。Palm 会在你的「下载」文件夹中找到该文件，检查并安装它。</p>
       )}
     </Modal>
   );
@@ -128,7 +128,7 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
   const bare =
     !r.plan.framework && r.plan.files.some((f) => /\.(asi|dll)$/i.test(f.src)) && !r.plan.files.some((f) => /(^|\/)(mods|plugins|scripts)\//i.test(f.src));
 
-  const title = game ? "This mod replaces game files" : overlap.length ? "Potential conflict detected" : pick ? "Which version do you want?" : vise ? "This mod needs VISE" : needs ? (depIds.length ? "This mod needs other mods" : "This mod needs a program") : "Check this first";
+  const title = game ? "这个模组会替换游戏文件" : overlap.length ? "检测到潜在冲突" : pick ? "你想安装哪个版本？" : vise ? "这个模组需要 VISE" : needs ? (depIds.length ? "这个模组需要其他模组" : "这个模组需要某个程序") : "请先确认以下事项";
   return (
     <Modal
       title={title}
@@ -136,33 +136,33 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
       onClose={stop}
       foot={
         <>
-          <Button onClick={stop}>{game ? "Cancel" : "Cancel installation"}</Button>
+          <Button onClick={stop}>{game ? "取消" : "取消安装"}</Button>
           {vise ? (
             <Button kind="main" onClick={() => ask.answer("vise")}>
-              Install VISE too
+              同时安装 VISE
             </Button>
           ) : needs ? (
             <Button kind={depIds.length ? "danger" : "main"} onClick={go}>
-              {depIds.length ? "Install without them" : "Install"}
+              {depIds.length ? "不安装它们继续" : "安装"}
             </Button>
           ) : game ? (
             <>
-              {r.plan.files.length > 0 && <Button onClick={() => answerGame(false)}>Install without them</Button>}
+              {r.plan.files.length > 0 && <Button onClick={() => answerGame(false)}>不替换它们继续</Button>}
               <Button kind="main" onClick={() => answerGame(true)}>
-                Back up and replace
+                备份并替换
               </Button>
             </>
           ) : verdict === "green" ? (
             <Button kind="main" onClick={go}>
-              Install
+              安装
             </Button>
           ) : !more && !pick ? (
             <Button kind="main" onClick={() => setMore(true)}>
-              Review conflict
+              查看冲突详情
             </Button>
           ) : verdict === "yellow" ? (
             <Button kind="danger" onClick={go}>
-              Install anyway
+              仍然安装
             </Button>
           ) : null}
         </>
@@ -170,26 +170,26 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
     >
       {pick || r.plan.variants.length > 0 ? (
         <label className="field">
-          {ask.name} comes in several versions. Pick the one for your setup.
+          {ask.name} 有多个版本。请选择适合你环境的一个。
           <select value={r.plan.variant ?? "?"} onChange={(e) => choose(e.target.value, place)}>
             <option value="?" disabled>
-              Choose one
+              请选择
             </option>
             {r.plan.variants.map((v) => (
               <option key={v} value={v}>
-                {v || "Top folder"}
+                {v || "顶层文件夹"}
               </option>
             ))}
           </select>
         </label>
       ) : vise ? (
-        <p>{ask.name} is loaded by VISE, which you do not have yet. Palm can install both, VISE first.</p>
+        <p>{ask.name} 由 VISE 加载，但你还没有安装 VISE。Palm 可以两个一起安装，先装 VISE。</p>
       ) : needs ? (
         <div className="deps">
           {depIds.length > 0 && (
             <>
-              <h3>Mods it needs</h3>
-              <p className="soft">{ask.name} will not load without these. Install them first, then Palm checks again.</p>
+              <h3>它依赖的模组</h3>
+              <p className="soft">没有这些模组，{ask.name} 将无法加载。请先安装它们，然后 Palm 会重新检查。</p>
               <ul>
                 {depIds.map((id) => {
                   const m = listed(id);
@@ -198,14 +198,14 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
                       <b>{m?.name ?? id}</b>
                       {m ? (
                         <Button kind="main" icon={<Download size={15} />} onClick={() => ask.answer({ dep: m.uid, name: m.name })}>
-                          Install dependency
+                          安装依赖
                         </Button>
                       ) : (
                         <>
-                          <small>Not in Palm</small>
+                          <small>Palm 中没有</small>
                           {pageOf(id) && (
                             <Button icon={<ExternalLink size={15} />} onClick={() => open(pageOf(id))}>
-                              Where to get it
+                              获取地址
                             </Button>
                           )}
                         </>
@@ -218,61 +218,61 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
           )}
           {programs.length > 0 && (
             <>
-              <h3>Programs you install yourself</h3>
-              <p className="soft">Palm never installs or runs programs from mods. Set these up by hand from the author's download, following their instructions, only if you trust it.</p>
+              <h3>需要你自己安装的程序</h3>
+              <p className="soft">Palm 从不安装或运行模组附带的程序。仅在你信任作者的前提下，按照作者的说明手动安装这些程序。</p>
               <ul>
                 {programs.map((p) => (
                   <li key={p}>
                     <b className="path">{p}</b>
                     {r.info.page ? (
                       <Button icon={<ExternalLink size={15} />} onClick={() => open(r.info.page)}>
-                        Where to get it
+                        获取地址
                       </Button>
                     ) : (
-                      <small>It is in this download. See its README.</small>
+                      <small>它就在这个下载包中，请查看其 README。</small>
                     )}
                   </li>
                 ))}
               </ul>
             </>
           )}
-          {others.length > 0 && <p className="soft">Also found: {others.map((f) => f.title).join(", ")}.</p>}
+          {others.length > 0 && <p className="soft">另外还发现：{others.map((f) => f.title).join("、")}。</p>}
         </div>
       ) : game ? (
         <>
-          <p>{ask.name} swaps these files in your game folder for its own:</p>
+          <p>{ask.name} 会用自带的文件替换你游戏文件夹中的以下文件：</p>
           <ul className="paths">
             {r.plan.game.map((f) => (
               <li key={f}>{f}</li>
             ))}
           </ul>
-          <p>Palm copies the originals first and puts them back when you uninstall the mod.</p>
-          <p className="soft">If the mod was made for another game version, the game may not start. A game update can also undo it.</p>
+          <p>Palm 会先复制原始文件，并在你卸载该模组时恢复它们。</p>
+          <p className="soft">如果该模组是为其他游戏版本制作的，游戏可能无法启动。游戏更新也可能使其失效。</p>
         </>
       ) : (
         <p>
           <b>{ask.name}:</b>{" "}
-          {overlap.length ? (owners.length ? "This mod may overwrite files used by another installed mod." : "This mod may overwrite files that are already there.") : only?.detail}
+          {overlap.length ? (owners.length ? "这个模组可能会覆盖另一个已安装模组使用的文件。" : "这个模组可能会覆盖已经存在的文件。") : only?.detail}
         </p>
       )}
       {!pick && !vise && !game && !needs && verdict !== "green" && (
         <dl className={`risk ${verdict}`}>
           {overlap.length > 0 ? (
             <>
-              <dt>Affected mod</dt>
-              <dd>{owners.join(", ") || "Not installed with Palm"}</dd>
-              <dt>Conflicting files</dt>
+              <dt>受影响的模组</dt>
+              <dd>{owners.join("、") || "不是由 Palm 安装的"}</dd>
+              <dt>冲突文件数</dt>
               <dd>{files}</dd>
             </>
           ) : (
             <>
-              <dt>Found</dt>
-              <dd>{serious.map((f) => f.title).join(", ")}</dd>
+              <dt>发现的问题</dt>
+              <dd>{serious.map((f) => f.title).join("、")}</dd>
             </>
           )}
-          <dt>Risk level</dt>
+          <dt>风险等级</dt>
           <dd>
-            <Icon size={15} /> {verdict === "red" ? "High" : "Medium"}
+            <Icon size={15} /> {verdict === "red" ? "高" : "中"}
           </dd>
         </dl>
       )}
@@ -281,17 +281,17 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
           <Findings list={serious} />
           {bare && verdict !== "red" && s.boot.runner?.vise && (
             <label className="field">
-              Load with
+              加载方式
               <select value={place} onChange={(e) => choose(r.plan.variant, e.target.value as Place)}>
-                <option value="auto">Let Palm decide</option>
-                <option value="native">Vodka (mods folder)</option>
-                <option value="plugin">VISE (plugins folder)</option>
+                <option value="auto">让 Palm 决定</option>
+                <option value="native">Vodka（mods 文件夹）</option>
+                <option value="plugin">VISE（plugins 文件夹）</option>
               </select>
             </label>
           )}
           <details>
             <summary>
-              {r.asset}: {r.plan.files.length} files ({size(r.plan.files.reduce((n, f) => n + f.size, 0))})
+              {r.asset}：{r.plan.files.length} 个文件（{size(r.plan.files.reduce((n, f) => n + f.size, 0))}）
             </summary>
             <ul className="paths">
               {r.targets.map((t) => (
@@ -299,7 +299,7 @@ function Problem({ ask, first }: { ask: Ask; first: Review }) {
               ))}
               {r.plan.skipped.map(([f, why]) => (
                 <li key={f}>
-                  Left out: {f}. {why}
+                  已跳过：{f}。{why}
                 </li>
               ))}
             </ul>

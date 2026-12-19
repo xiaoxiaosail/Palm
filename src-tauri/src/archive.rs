@@ -28,7 +28,7 @@ pub enum Kind {
 pub fn detect(path: &Path) -> Result<Kind> {
     let mut head = [0u8; 8];
     let n = fs::File::open(path)
-        .with_context(|| format!("Opening {}", path.display()))?
+        .with_context(|| format!("正在打开 {}", path.display()))?
         .read(&mut head)?;
     let head = &head[..n];
     if head.starts_with(b"PK\x03\x04") || head.starts_with(b"PK\x05\x06") {
@@ -43,14 +43,14 @@ pub fn detect(path: &Path) -> Result<Kind> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
     match ext.as_str() {
         "asi" | "dll" => {
-            ensure!(head.starts_with(b"MZ"), "This .{ext} file is not a Windows library");
+            ensure!(head.starts_with(b"MZ"), "这个 .{ext} 文件不是 Windows 库文件");
             Ok(Kind::Loose)
         }
         "luau" | "lua" | "rpf" => Ok(Kind::Loose),
         "exe" | "msi" | "cmd" | "bat" | "ps1" => bail!(
-            "This is an installer program. Palm never runs files from a mod. Open the mod's page and follow its author's steps."
+            "这是一个安装程序。Palm 从不运行模组中的文件。请打开该模组的页面并按其作者的说明操作。"
         ),
-        _ => bail!("Unknown file type. Palm opens ZIP, 7Z and RAR archives, and single .asi, .dll, .luau or .rpf files."),
+        _ => bail!("未知的文件类型。Palm 支持 ZIP、7Z 和 RAR 压缩包，以及单个 .asi、.dll、.luau 或 .rpf 文件。"),
     }
 }
 
@@ -63,15 +63,15 @@ struct Budget {
 impl Budget {
     fn file(&mut self) -> Result<()> {
         self.files += 1;
-        ensure!(self.files <= MAX_FILES, "Archive holds more than {MAX_FILES} files");
+        ensure!(self.files <= MAX_FILES, "压缩包内的文件数超过 {MAX_FILES} 个");
         Ok(())
     }
     fn bytes(&mut self, n: u64) -> Result<()> {
         self.total += n;
-        ensure!(self.total <= MAX_TOTAL, "Archive expands past 20 GB");
+        ensure!(self.total <= MAX_TOTAL, "压缩包解压后超过 20 GB");
         ensure!(
             self.total < 512 << 20 || self.total / self.packed.max(1) < MAX_RATIO,
-            "Archive expands suspiciously far (possible zip bomb)"
+            "压缩包解压后的体积异常大（可能是 zip 炸弹）"
         );
         Ok(())
     }
@@ -79,8 +79,8 @@ impl Budget {
 
 /// Copy with the budget applied to real bytes, since declared sizes can lie.
 fn pump(from: &mut dyn Read, to: &Path, budget: &mut Budget) -> Result<()> {
-    ensure!(!to.exists(), "Archive holds the same file twice: {}", to.display());
-    fs::create_dir_all(to.parent().context("No parent")?)?;
+    ensure!(!to.exists(), "压缩包内有重复的文件：{}", to.display());
+    fs::create_dir_all(to.parent().context("没有上级文件夹")?)?;
     let mut out = fs::File::create(to)?;
     let mut buf = vec![0u8; 1 << 16];
     loop {
@@ -97,14 +97,14 @@ fn pump(from: &mut dyn Read, to: &Path, budget: &mut Budget) -> Result<()> {
 pub fn extract(path: &Path, dest: &Path) -> Result<Kind> {
     let kind = detect(path)?;
     fs::create_dir_all(dest)?;
-    ensure!(fs::read_dir(dest)?.next().is_none(), "Staging folder is not empty");
+    ensure!(fs::read_dir(dest)?.next().is_none(), "暂存文件夹不是空的");
     let mut budget = Budget { files: 0, total: 0, packed: fs::metadata(path)?.len() };
     match kind {
         Kind::Zip => zip(path, dest, &mut budget)?,
         Kind::SevenZ => seven(path, dest, &mut budget)?,
         Kind::Rar => rar(path, dest, &mut budget)?,
         Kind::Loose => {
-            let name = path.file_name().and_then(|n| n.to_str()).context("Unreadable file name")?;
+            let name = path.file_name().and_then(|n| n.to_str()).context("无法读取文件名")?;
             fs::copy(path, fsx::join_checked(dest, name)?)?;
         }
     }
@@ -112,14 +112,14 @@ pub fn extract(path: &Path, dest: &Path) -> Result<Kind> {
 }
 
 fn zip(path: &Path, dest: &Path, budget: &mut Budget) -> Result<()> {
-    let mut zip = zip::ZipArchive::new(fs::File::open(path)?).context("Damaged ZIP archive")?;
+    let mut zip = zip::ZipArchive::new(fs::File::open(path)?).context("ZIP 压缩包已损坏")?;
     for i in 0..zip.len() {
-        let mut entry = zip.by_index(i).context("Damaged or password-protected ZIP archive")?;
+        let mut entry = zip.by_index(i).context("ZIP 压缩包已损坏或有密码保护")?;
         if entry.is_dir() {
             continue;
         }
-        let name = entry.name().context("Unreadable file name in ZIP archive")?.into_owned();
-        ensure!(!entry.is_symlink(), "Archive holds a link: {name}");
+        let name = entry.name().context("ZIP 压缩包中有无法读取的文件名")?.into_owned();
+        ensure!(!entry.is_symlink(), "压缩包内含有链接文件：{name}");
         budget.file()?;
         let to = fsx::join_checked(dest, &name)?;
         pump(&mut entry, &to, budget)?;
@@ -129,7 +129,7 @@ fn zip(path: &Path, dest: &Path, budget: &mut Budget) -> Result<()> {
 
 fn seven(path: &Path, dest: &Path, budget: &mut Budget) -> Result<()> {
     let mut reader = sevenz_rust2::ArchiveReader::open(path, sevenz_rust2::Password::empty())
-        .context("Damaged or password-protected 7Z archive")?;
+        .context("7Z 压缩包已损坏或有密码保护")?;
     let mut failed = None;
     reader
         .for_each_entries(|entry, data| {
@@ -141,7 +141,7 @@ fn seven(path: &Path, dest: &Path, budget: &mut Budget) -> Result<()> {
                 let attr = entry.windows_attributes();
                 ensure!(
                     attr & 0x400 == 0 && (attr >> 16) & 0o170000 != 0o120000,
-                    "Archive holds a link: {}",
+                    "压缩包内含有链接文件：{}",
                     entry.name()
                 );
                 budget.file()?;
@@ -155,23 +155,23 @@ fn seven(path: &Path, dest: &Path, budget: &mut Budget) -> Result<()> {
                 }
             }
         })
-        .context("Damaged 7Z archive")?;
+        .context("7Z 压缩包已损坏")?;
     failed.map_or(Ok(()), Err)
 }
 
 fn rar(path: &Path, dest: &Path, budget: &mut Budget) -> Result<()> {
-    let mut archive = unrar::Archive::new(path).open_for_processing().context("Damaged RAR archive")?;
-    while let Some(header) = archive.read_header().context("Damaged or password-protected RAR archive")? {
+    let mut archive = unrar::Archive::new(path).open_for_processing().context("RAR 压缩包已损坏")?;
+    while let Some(header) = archive.read_header().context("RAR 压缩包已损坏或有密码保护")? {
         let entry = header.entry();
         if !entry.is_file() {
             archive = header.skip()?;
             continue;
         }
         // The library reads a whole entry into memory, so check the declared size first.
-        ensure!(entry.unpacked_size <= 2 << 30, "A file in this RAR is larger than 2 GB");
+        ensure!(entry.unpacked_size <= 2 << 30, "此 RAR 中有文件超过 2 GB");
         budget.file()?;
         let to = fsx::join_checked(dest, &entry.filename.to_string_lossy())?;
-        let (data, next) = header.read().context("Damaged or password-protected RAR archive")?;
+        let (data, next) = header.read().context("RAR 压缩包已损坏或有密码保护")?;
         pump(&mut data.as_slice(), &to, budget)?;
         archive = next;
     }
@@ -216,7 +216,7 @@ pub mod tests {
     #[test]
     fn names_differing_only_by_case_are_refused() {
         let (_t, a, d) = setup(&[("a/X.asi", b"1"), ("a/x.ASI", b"2")]);
-        assert!(extract(&a, &d).unwrap_err().to_string().contains("same file twice"));
+        assert!(extract(&a, &d).unwrap_err().to_string().contains("重复的文件"));
     }
 
     #[test]
@@ -231,7 +231,7 @@ pub mod tests {
         }
         z.finish().unwrap();
         let e = extract(&a, &t.path().join("o")).unwrap_err();
-        assert!(e.to_string().contains("suspiciously"), "{e}");
+        assert!(e.to_string().contains("异常大"), "{e}");
     }
 
     #[test]

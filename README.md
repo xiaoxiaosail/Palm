@@ -1,146 +1,150 @@
-# Palm
+# Palm（中文汉化版）
 
-**The best mod manager for GTA VI right now**, with the most thorough compatibility checker, fast one-click updates, and full support for both **Vodka** and **Shadder**.
+[![Release](https://img.shields.io/badge/release-v0.7.6-blue)](https://github.com/xiaoxiaosail/Palm/releases/latest)
 
-- **Best compatibility checker:** before anything is installed, Palm checks the mod against your setup: files another mod already uses, the same mod loading twice, missing VISE or ViceHook, the game and loader versions the author names, shared hotkeys, mods that rival each other, and old helper programs left behind. Every point says how Palm knows it, and "nothing found" never turns into "works" without tester reports.
-- **Fast updating:** Palm checks your mods for updates when it starts. One click updates one mod or all of them, keeps your edited settings and on/off state, and can be undone. Palm updates itself too, and shows what changed.
-- **Vodka and Shadder:** set up both, switch with one click, and see "Managing Vodka" or "Managing Shadder" at the top. Each runner keeps its own mods, and "Copy to Shadder" (or back) moves your whole setup across with a preview, backups and undo.
-- **Safe by design:** every change is backed up and journaled, so a crash or power cut never leaves a half-installed mod. Microsoft Defender checks every download first.
+**目前最好用的 GTA VI 模组管理器**，拥有最彻底的兼容性检查、快速一键更新，并完整支持 **Vodka** 和 **Shadder** 两款运行器。
 
-**Palm doesn't include or download GTA VI. Supply your own game files, then set your folders so Palm knows where to install mods.**
+> 本仓库是 [signup098ezxs/Palm](https://github.com/signup098ezxs/Palm) 的简体中文汉化分支：界面、错误提示、安装程序与文档均已汉化为中文，并采用独立的更新签名密钥发布安装包。
 
-- **Runner:** `vodka.exe`, or Shadder's `engine\shadder-v10-engine.exe`. Mods are installed beside it. You can set up both and switch between them at the bottom left; each has its own list of mods.
-- **Game folder:** tells Palm your game version. Palm changes it only when you agree to let a mod replace the game's own files.
+- **最强兼容性检查：** 安装任何内容之前，Palm 都会对照你的环境检查模组：文件是否已被其他模组占用、同一模组是否重复加载、是否缺少 VISE 或 ViceHook、作者声明的游戏与加载器版本是否匹配、快捷键是否冲突、模组之间是否互相排斥，以及是否残留旧版辅助程序。每一条结论都会说明 Palm 是如何得知的；没有测试者报告时，"未发现问题"绝不会被说成"可以运行"。
+- **快速更新：** Palm 启动时会检查模组更新。一键即可更新单个或全部模组，保留你修改过的设置和开关状态，并且可以撤销。Palm 自身也会自动更新，并展示更新内容。
+- **Vodka 与 Shadder：** 两者都可配置、一键切换，顶部会显示"正在管理 Vodka"或"正在管理 Shadder"。每个运行器各自维护模组列表；"复制到 Shadder"（或反向复制）可把整套模组迁移过去，并提供预览、备份与撤销。
+- **安全设计：** 每次更改都会备份并写入日志，崩溃或断电绝不会留下装了一半的模组。每次下载都会先经 Microsoft Defender 检查。
 
-"Find my folders" on the first screen looks for both. You can also pick them yourself and change them in Settings.
+**Palm 不包含也不下载 GTA VI。请自备游戏文件，然后设置文件夹，让 Palm 知道模组应安装到哪里。**
 
-## Install
+- **运行器：** `vodka.exe`，或 Shadder 的 `engine\shadder-v10-engine.exe`。模组会安装在其所在文件夹中。你可以同时配置两者，并在左下角切换；各自拥有独立的模组列表。
+- **游戏文件夹：** 用于告知 Palm 你的游戏版本。只有在你同意让模组替换游戏本体文件时，Palm 才会改动它。
 
-Download `Palm-setup.exe` from the [latest release](https://github.com/signup098ezxs/Palm/releases/latest) and run it. It installs for your Windows account only.
+首屏的"查找我的文件夹"会同时搜索这两者。你也可以手动选择，并在「设置」中更改。
 
-Windows may show "Windows protected your PC", because the file has no paid publisher certificate. This is a warning about an unknown publisher, not a virus found. Palm needs Microsoft's WebView2, which Windows 11 includes.
+## 安装
 
-After an update, Palm shows what changed in a window you close with the X. "Release notes" at the bottom left shows them again, with earlier versions.
+从[最新发布](https://github.com/xiaoxiaosail/Palm/releases/latest)下载 `Palm-setup.exe` 并运行。它仅针对你的 Windows 账户安装。
 
-Palm updates itself when it starts. Every update is checked against Palm's signing key before it is installed. You can turn this off in Settings.
+Windows 可能会提示"Windows 已保护你的电脑"，因为该文件没有付费的发布者证书。这是对未知发布者的警告，并非发现了病毒。Palm 需要 Microsoft WebView2，Windows 11 已内置。
 
-## What it does
+更新后，Palm 会在一个可用 X 关闭的窗口中展示更新内容。左下角的"更新日志"可以再次查看这些内容及更早版本。
 
-| Page | What you can do |
+Palm 启动时会自动更新。每次更新在安装前都会用 Palm 的签名密钥校验。你可以在「设置」中关闭此功能。
+
+## 功能一览
+
+| 页面 | 你可以做什么 |
 | --- | --- |
-| Home | Start the game, switch mod sets, see updates, new mods and anything that needs attention |
-| Discover | Browse by type, search, filter and sort GTA VI mods, save favourites, and install one with a click |
-| Your mods (bottom left, `Ctrl I`) | Switch mods on or off one by one or all at once, save mod sets, update one or all, edit a mod's settings file, add your own notes, share your mod list, uninstall, install from a file, manage mods you added by hand |
-| Downloads | Progress, pause, resume, cancel, retry, one by one or all at once |
-| Runners | Switch between the official runners, Vodka and Shadder, set either one up, open its program, mods and saves folders, copy mods across. **Custom Runner** installs into any folder you choose; Palm only copies, backs up and removes files there, and cannot start the game, read saves or say whether mods work |
-| Settings | Folders, sources, launcher, colours, sounds, game save copies, backups and undo, log |
+| 首页 | 启动游戏、切换模组集合、查看更新、新模组以及任何需要注意的事项 |
+| 发现 | 按类型浏览、搜索、筛选和排序 GTA VI 模组，收藏喜欢的模组，一键安装 |
+| 你的模组（左下角，`Ctrl I`） | 逐个或一键开关模组、保存模组集合、更新单个或全部模组、编辑模组设置文件、添加自己的笔记、分享模组列表、卸载、从文件安装、管理手动添加的模组 |
+| 下载 | 查看进度、暂停、继续、取消、重试，可单个或批量操作 |
+| 运行器 | 在官方运行器 Vodka 与 Shadder 之间切换，配置任意一个，打开其程序、模组和存档文件夹，跨运行器复制模组。**自定义运行器**可把模组安装到你选择的任意文件夹；Palm 只负责复制、备份和删除文件，无法启动游戏、读取存档或判断模组是否生效 |
+| 设置 | 文件夹、来源、启动器、颜色、音效、游戏存档备份、备份与撤销、日志 |
 
-**Install** downloads the best file for Vodka, verifies it, checks it against your setup and puts the files in place. Palm asks you something only when there is a conflict, a missing dependency such as VISE, several versions to choose from, or a mod its author shares in a way that must be done by hand.
+**安装** 会下载最适合 Vodka 的文件、校验文件、对照你的环境检查，然后把文件放到正确位置。只有在出现冲突、缺少依赖（如 VISE）、有多个版本可选，或模组作者只提供手动下载方式时，Palm 才会向你询问。
 
-**Play** starts the game when Palm can ask Vodka's own launcher to do so. With any other launcher, Palm only opens it and you press play there.
+**开始游戏** 会在 Palm 能够请求 Vodka 自带启动器启动游戏时直接进入游戏。使用其他启动器时，Palm 只会打开它，需要你在其中点击开始。
 
-**Mod sets** remember which mods are on, so you can switch between groups. "Turn all mods off" is the quick way to see whether a mod causes a problem. It switches VISE off too. Files that have no on/off switch stay as they are.
+**模组集合** 会记住哪些模组处于开启状态，方便你在多组模组之间切换。"关闭所有模组"是排查模组问题的快捷方式，它也会同时关闭 VISE。没有开关的文件会保持不变。
 
-**Mods that must be downloaded by hand:** after you open the mod's page from Palm, it watches your Downloads folder while that window is open. It installs the file by itself when the file clearly belongs to that mod, and otherwise asks first.
+**必须手动下载的模组：** 从 Palm 打开模组页面后，只要该窗口开着，Palm 就会监视你的"下载"文件夹。当文件明显属于该模组时会自动安装，否则会先询问你。
 
-**Share a mod list** as plain text with names, versions and links. Someone else pastes it into their Palm, which installs the newest version of each listed mod that is in Discover, with the usual checks.
+**分享模组列表：** 以纯文本形式分享模组名称、版本和链接。其他人把它粘贴到自己的 Palm 中，Palm 会安装列表里每个能在「发现」中找到的模组的最新版本，并照常执行各项检查。
 
-**Shortcuts:** drop a mod file anywhere on Palm to install it. `Ctrl K` searches mods, pages and settings, `Ctrl F` searches the page, `Ctrl 1` to `Ctrl 5` switch pages, `Ctrl I` opens your mods, and `Alt Left` goes back from a mod.
+**快捷键：** 把模组文件拖放到 Palm 任意位置即可安装。`Ctrl K` 搜索模组、页面和设置，`Ctrl F` 搜索当前页面，`Ctrl 1` 到 `Ctrl 5` 切换页面，`Ctrl I` 打开你的模组，`Alt 左方向键` 从模组详情返回。
 
-**After a crash**, Home names the installed mods that appear in Vodka's crash report. That is a hint, not proof.
+**崩溃之后：** 首页会列出出现在 Vodka 崩溃报告中的已安装模组。这只是线索，不是确凿证据。
 
-**Copy to Shadder** (or to Vodka) on the Installed page installs the mods Palm tracks in one runner into the other. It first lists, per mod, which files are new, which are already the same, which differ and will be replaced after a backup, and which settings files stay as they are in the other runner. You pick the mods. Files already there that Palm did not put there are taken over when they are identical and replaced, with a backup, when they differ. Parts that are off stay off. "Undo the copy" puts everything back. Saves, logs and runner-only folders such as `shader-replace` and Shadder's `mods-optional` are never copied.
+「已安装」页面上的**复制到 Shadder**（或复制到 Vodka）会把某个运行器中由 Palm 管理的模组安装到另一个运行器。它会先按模组列出：哪些文件是新增的、哪些已完全相同、哪些不同并会在备份后被替换、哪些设置文件会保留目标运行器中的原样。由你选择要复制的模组。目标位置中非 Palm 放置的相同文件会被接管，不同的文件会在备份后替换。关闭的部分保持关闭。"撤销复制"可把所有内容恢复原状。存档、日志以及运行器专属文件夹（如 `shader-replace` 和 Shadder 的 `mods-optional`）永远不会被复制。
 
-### What the colours mean
+### 颜色含义
 
-- **Green, "Works for testers, no known conflicts":** nothing Palm can check is wrong, and PortWatch testers got it running on Vodka.
-- **Grey, "No conflicts found, but not proven on Vodka":** nothing Palm can check is wrong, but too few people have reported that it works.
-- **Yellow, "Potential issues":** Palm stops and asks before installing.
-- **Red, "Conflict found":** Palm will not install until it is solved.
+- **绿色，"测试者可用，无已知冲突"：** Palm 能检查的项目都没有问题，且 PortWatch 测试者已在 Vodka 上成功运行。
+- **灰色，"未发现冲突，但未在 Vodka 上验证"：** Palm 能检查的项目都没有问题，但报告可用的测试者太少。
+- **黄色，"存在潜在问题"：** Palm 会在安装前停下来询问你。
+- **红色，"发现冲突"：** 在解决冲突之前，Palm 不会安装。
 
-Each point shows how Palm knows: checked on your PC, stated by the author, reported by testers, or no information. "Works on Vodka" comes only from PortWatch tester reports. Their versions may differ from yours.
+每条结论都会说明 Palm 的依据：在你的电脑上检查得出、作者声明、测试者报告，或无信息。"在 Vodka 上可用"仅来自 PortWatch 测试者报告，他们的版本可能与你的不同。
 
-### How installs stay safe
+### 安装如何保证安全
 
-- Archives (ZIP, RAR, 7Z) are unpacked to a temporary folder first. Unsafe paths, links and oversized archives are refused.
-- Files in a mod are never run. Programs, scripts and stand-in system libraries such as `xinput1_4.dll` are left out, and listed. VISE is the exception: its loader is installed from VISE's own release, after its checksums are verified.
-- Every file that will be replaced or removed is copied first. A journal is written before any change, so an install cut off by a crash is undone at the next start.
-- Uninstall removes only files Palm installed and you have not changed. Settings > Backups can undo any change.
-- Your game saves are copied before mods change. Palm keeps the last 20 of these copies, and every copy you make yourself. Restore one in Settings > Game saves.
-- Palm does not install or remove mods while Vodka is running.
+- 压缩包（ZIP、RAR、7Z）会先解压到临时文件夹。不安全的路径、链接和超大的压缩包会被拒绝。
+- 模组中的文件绝不会被运行。程序、脚本以及冒名顶替的系统库（如 `xinput1_4.dll`）会被排除并列出。VISE 是例外：它的加载器来自 VISE 自己的发布版本，并在校验和验证通过后才安装。
+- 每个将被替换或删除的文件都会先复制。任何更改之前都会写入日志，因此因崩溃中断的安装会在下次启动时撤销。
+- 卸载只会移除 Palm 安装且你未修改过的文件。「设置 > 备份」可撤销任何更改。
+- 模组改动前会先复制你的游戏存档。Palm 保留最近 20 份自动副本，以及你手动创建的所有副本。可在「设置 > 游戏存档」中还原。
+- Vodka 运行期间，Palm 不会安装或移除模组。
 
-## Where mods come from
+## 模组来源
 
-| Source | How |
+| 来源 | 方式 |
 | --- | --- |
-| [PortWatch](https://portwatch-vi.xyz/mods/) | Its public catalogue file, read at most every 2 hours. Files come from each mod's own GitHub, Codeberg, CodeFloe or GitLab releases. |
-| GitHub | Repositories tagged as GTA VI mods, read at most every 6 hours. Not reviewed by anyone, and labelled so. |
-| Your own links | Any public GitHub repository with releases |
-| [GTA6-Mods.io](https://gta6-mods.io/mods) | Its public mod pages, which its robots.txt and terms allow. Downloads there are for people only, so Palm opens the mod's page and then installs the file you downloaded. |
+| [PortWatch](https://portwatch-vi.xyz/mods/) | 读取其公开目录文件，最多每 2 小时一次。文件来自各模组在 GitHub、Codeberg、CodeFloe 或 GitLab 上的发布版本。 |
+| GitHub | 标记为 GTA VI 模组的仓库，最多每 6 小时读取一次。未经任何人审核，并会如此标注。 |
+| 你自己的链接 | 任意带有 Release 的公开 GitHub 仓库 |
+| [GTA6-Mods.io](https://gta6-mods.io/mods) | 读取其公开模组页面，这是其 robots.txt 与条款允许的。该站的下载仅限人工操作，因此 Palm 会打开模组页面，然后安装你下载的文件。 |
 
-A listing appears in Discover only after Palm has established two things: that it is for GTA VI, and that it has a file Palm can install. Proof is the listing naming GTA VI, the project's README naming it, or a tester running it in GTA VI. Sites and mods for older GTA games are not accepted.
+只有 Palm 确认两件事之后，条目才会出现在「发现」中：它属于 GTA VI，并且带有 Palm 可安装的文件。依据可能是条目中提到了 GTA VI、项目 README 提到了它，或测试者在 GTA VI 中运行过它。面向旧款 GTA 游戏的网站和模组不予收录。
 
-Preview pictures are the ones the author published, from the listing or the project's README. Mods without one say so.
+预览图来自作者发布的图片，取自条目信息或项目 README。没有预览图的模组会注明。
 
-Listings and pictures are stored, so Palm still shows them offline.
+条目信息和图片会被缓存，因此离线时 Palm 仍可显示它们。
 
-## Limits
+## 限制
 
-- Runners and launchers are not listed, because they are not mods. VIper mods are not supported: they are only released through VIper's own launcher.
-- Mods that unlock GTA+ are refused.
-- A mod that replaces the game's own `.rpf` archives is installed only after you agree. Palm copies the originals first and puts them back on uninstall. It replaces only archives your game already has, and needs free space for the copies. If a game update changed an archive meanwhile, Palm leaves the newer file alone.
-- Many mods don't state a game or loader version. Palm says so instead of guessing.
-- Palm does not install programs (`.exe` files) that come with a mod. When an older copy of such a program from an earlier version is still in place, the install check says so, and you replace it yourself.
-- Shadder has no published test results of its own, so Palm shows Vodka's and says they come from Vodka. Shadder's crash reports are not read yet.
-- Palm compares hotkeys only when mods name them in a settings file. Keys fixed inside a mod's code, and two mods changing the same thing while the game runs, cannot be seen beforehand.
-- After your game changes version, Palm marks mods last used with the old one until you update them or confirm they still work.
-- Warnings read from a mod's description can be wrong, so wording alone never blocks an install.
-- GitHub allows 60 anonymous requests an hour. After that, Palm shows stored data and says when it can ask again.
-- Palm asks Microsoft Defender to check every download before opening it, and refuses what Defender flags. A clean result is no proof of safety. Mods run as programs with your account's access, so install only from authors you trust.
+- 运行器和启动器不会被收录，因为它们不是模组。不支持 VIper 模组：它们只能通过 VIper 自己的启动器发布。
+- 用于解锁 GTA+ 的模组会被拒绝。
+- 替换游戏本体 `.rpf` 档案的模组只有在你同意后才会安装。Palm 会先复制原始文件，并在卸载时还原。它只会替换你游戏中已有的档案，并需要足够的剩余空间存放副本。如果期间游戏更新修改了某个档案，Palm 会保留较新的文件。
+- 许多模组没有声明游戏或加载器版本。Palm 会如实告知，而不是猜测。
+- Palm 不会安装模组附带的程序（`.exe` 文件）。如果旧版本留下的此类程序仍在原位，安装检查会提示你，并由你自行替换。
+- Shadder 没有自己公开的测试结果，因此 Palm 会展示 Vodka 的结果并注明其来自 Vodka。Shadder 的崩溃报告暂未读取。
+- 只有当模组在设置文件中写明快捷键时，Palm 才会比较快捷键。写死在模组代码里的按键，以及两个模组在游戏运行时修改同一内容的情况，无法事先发现。
+- 游戏版本更新后，Palm 会把上次在旧版本中使用过的模组标记出来，直到你更新它们或确认仍然可用。
+- 从模组描述中读取的警告可能有误，因此仅凭措辞永远不会阻止安装。
+- GitHub 允许匿名每小时请求 60 次。达到上限后，Palm 会显示已缓存的数据，并告知何时可以再次请求。
+- Palm 会在打开每次下载前请 Microsoft Defender 检查，并拒绝被标记的文件。检查通过并不能证明绝对安全。模组会以你的账户权限作为程序运行，请只安装你信任的作者的作品。
 
-## For developers
+## 开发者信息
 
-Rust and Tauri 2 do all file work. React and TypeScript draw the interface.
+Rust 和 Tauri 2 负责所有文件操作，React 和 TypeScript 负责绘制界面。
 
 ```
 src-tauri/src/
-  app.rs         commands, settings, start-up, log
-  detect.rs      finds Vodka, Shadder and the game
-  runner.rs      reads a Vodka or Shadder folder; on/off switches
-  transfer.rs    copies tracked mods from one runner to the other
-  sources/       one file per source; forge.rs reads releases
-                 and facts.rs decides which listings are proven
-  net.rs         cached, rate-limited requests
-  defender.rs    asks Windows Security about each download
-  downloads.rs   queue, pause, resume, checksums
-  archive.rs     safe unpacking
-  plan.rs        decides which file goes where
-  compat.rs      builds the report
-  keys.rs        reads hotkeys from settings files
-  policy.rs      what Palm declines to list or install
-  library.rs     install, update, uninstall, switch, undo, records
-  txn.rs         journal, backups, crash recovery
-  play.rs        finds and starts the launcher
-  sets.rs        mod sets, all mods off and back on
-  saves.rs       copies of the game saves, crash reports
-  browser.rs     recognises mod files in the Downloads folder
-src/             interface; pages/ has one file per page,
-                 install.ts runs a one-click install, sound.ts makes the sounds
+  app.rs         命令、设置、启动、日志
+  detect.rs      查找 Vodka、Shadder 和游戏
+  runner.rs      读取 Vodka 或 Shadder 文件夹；开关切换
+  transfer.rs    把受管理的模组从一个运行器复制到另一个
+  sources/       每个来源一个文件；forge.rs 读取发布版本
+                 facts.rs 判定哪些条目已被证实
+  net.rs         带缓存、限速的请求
+  defender.rs    向 Windows 安全中心查询每次下载
+  downloads.rs   队列、暂停、继续、校验和
+  archive.rs     安全解压
+  plan.rs        决定每个文件放到哪里
+  compat.rs      生成兼容性报告
+  keys.rs        从设置文件读取快捷键
+  policy.rs      Palm 拒绝收录或安装的内容
+  library.rs     安装、更新、卸载、切换、撤销、记录
+  txn.rs         日志、备份、崩溃恢复
+  play.rs        查找并启动启动器
+  sets.rs        模组集合、全部关闭与恢复
+  saves.rs       游戏存档副本、崩溃报告
+  browser.rs     识别"下载"文件夹中的模组文件
+src/             界面；pages/ 下每页一个文件，
+                 install.ts 执行一键安装，sound.ts 生成提示音
 ```
 
-To add a source, implement `Source` in `sources/` and register it in `sources/mod.rs`, after opening the site and confirming it lists real GTA VI mods and permits automated downloads. To support another archive layout, add a case and a test in `plan.rs`.
+要添加来源，请在 `sources/` 中实现 `Source` 并在 `sources/mod.rs` 中注册，前提是先打开该网站，确认它收录真实的 GTA VI 模组并允许自动化下载。要支持新的压缩包结构，请在 `plan.rs` 中添加分支和测试。
 
 ```powershell
 npm install
-npx tauri dev          # run
-cargo test             # in src-tauri
-npx tauri build        # installer in src-tauri/target/release/bundle/nsis
+npx tauri dev          # 运行
+cargo test             # 在 src-tauri 目录下执行
+npx tauri build        # 安装包输出到 src-tauri/target/release/bundle/nsis
 ```
 
-### Release a new version
+### 发布新版本
 
-Raise `version` in `src-tauri/Cargo.toml` and push to `main`. GitHub Actions tests, builds, signs and releases it, using the body of the last commit as release notes. A push without a new version is only tested.
+提高 `src-tauri/Cargo.toml` 中的 `version` 并推送到 `main`。GitHub Actions 会测试、构建、签名并发布，使用最后一次提交的正文作为更新说明。推送但不提升版本时只会运行测试。
 
-The workflow needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Without that exact key, installed copies refuse the update.
+工作流需要仓库 Secrets：`TAURI_SIGNING_PRIVATE_KEY` 和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。没有对应的那把密钥，已安装的副本会拒绝更新。
 
-Data is in `%APPDATA%\app.palm.modmanager`: settings, records, backups, cache and `palm.log`. Set `PALM_DATA` to use another folder, for example for testing. Uninstalling Palm leaves your mods in place.
+数据保存在 `%APPDATA%\app.palm.modmanager`：设置、记录、备份、缓存和 `palm.log`。可设置 `PALM_DATA` 环境变量改用其他文件夹（例如用于测试）。卸载 Palm 不会删除你的模组。

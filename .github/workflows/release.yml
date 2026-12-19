@@ -70,6 +70,6 @@ jobs:
               url       = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION/Palm-setup.exe"
             } }
           } | ConvertTo-Json -Depth 5 | Set-Content latest.json
-          $body = "$notes`n`nDownload **Palm-setup.exe** and run it. Installed copies update by themselves."
+          $body = "$notes`n`n下载 **Palm-setup.exe** 并运行即可安装。已安装的副本会自动更新。"
           gh release create "v$env:VERSION" Palm-setup.exe latest.json --target $env:GITHUB_SHA --title "Palm $env:VERSION" --notes $body
           if ($LASTEXITCODE) { exit 1 }

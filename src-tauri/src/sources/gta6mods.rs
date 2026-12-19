@@ -89,7 +89,7 @@ fn changelog(html: &str) -> Vec<Release> {
             let tag = tag.captures(e).map(|c| plain(&c[1])).filter(|t| !t.is_empty())?;
             let mut text = notes.captures(e).map(|c| plain(&c[1])).unwrap_or_default();
             if let Some(b) = build.captures(&marks.replace_all(e, "")) {
-                text = format!("Made for game version {}.\n\n{text}", &b[1]);
+                text = format!("适用于游戏版本 {}。\n\n{text}", &b[1]);
             }
             let at = at.captures(e).map(|c| c[1].to_string());
             Some(Release { tag, notes: text, at, prerelease: false, assets: vec![] })
@@ -98,7 +98,7 @@ fn changelog(html: &str) -> Vec<Release> {
 }
 
 pub async fn versions(net: &Net, m: &ModInfo, fresh: bool) -> Result<Vec<Release>> {
-    ensure!(m.page.starts_with(PAGES), "Unusual page address: {}", m.page);
+    ensure!(m.page.starts_with(PAGES), "异常的页面地址：{}", m.page);
     let body = net.get(&m.page, 6 * 3600, 4 << 20, fresh).await?;
     Ok(changelog(&String::from_utf8_lossy(&body.bytes)))
 }
@@ -126,7 +126,7 @@ impl Source for Gta6Mods {
             id: ID,
             name: "GTA6-Mods.io",
             home: "https://gta6-mods.io/mods",
-            access: "Reads the site's public mod pages, which its rules allow. Its downloads are for people only, so Palm opens the page and installs the file you get there.",
+            access: "读取该站公开的模组页面，这是其规则允许的。该站的下载仅限人工操作，因此 Palm 会打开页面并安装你在那里获取的文件。",
             browsable: true,
             checked: super::CHECKED,
         }
@@ -160,7 +160,7 @@ mod tests {
 - One</p></li><li class="a" data-testid="changelog-2.0.1"><h3>v<!-- -->2.0.1</h3><p>No notes for this release.</p></li></ol><li>comment</li>"#;
         let v = changelog(page);
         assert_eq!(v.iter().map(|r| r.tag.as_str()).collect::<Vec<_>>(), ["v2.0.2", "v2.0.1"]);
-        assert_eq!(v[0].notes, "Made for game version 1.0.2.1+.\n\nIt's fixed & <b>.\n\n- One");
+        assert_eq!(v[0].notes, "适用于游戏版本 1.0.2.1+。\n\nIt's fixed & <b>.\n\n- One");
         assert_eq!(v[0].at.as_deref(), Some("2026-12-16T19:16:29.801Z"));
         assert!(v[1].at.is_none() && v.iter().all(|r| r.assets.is_empty()));
         assert!(changelog("<html></html>").is_empty());

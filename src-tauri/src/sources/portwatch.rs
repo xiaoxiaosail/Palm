@@ -100,7 +100,7 @@ impl Source for PortWatch {
             id: "portwatch",
             name: "PortWatch",
             home: "https://portwatch-vi.xyz/mods/",
-            access: "Reads the site's public catalogue file, at most every two hours. Downloads come from each mod's own repository.",
+            access: "读取该站公开的目录文件，最多每两小时一次。下载来自各模组自己的仓库。",
             browsable: true,
             checked: super::CHECKED,
         }

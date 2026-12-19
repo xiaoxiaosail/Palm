@@ -3,17 +3,17 @@ import { ArrowLeftRight } from "lucide-react";
 import { api, type Copied, type CopyItem } from "../api";
 import { Button, Modal, useStore } from "../ui";
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, _one: string) => `${n} 个`;
 
 /** What copying one mod will do, in a line. */
 function sum(i: CopyItem) {
   const parts = [
-    i.add && `${count(i.add, "new file")}`,
-    i.replace.length && `${count(i.replace.length, "file")} replaced`,
-    i.same && `${count(i.same, "file")} already the same`,
-    i.keep.length && `${count(i.keep.length, "setting")} kept as they are there`,
+    i.add && `新增 ${count(i.add, "file")}文件`,
+    i.replace.length && `替换 ${count(i.replace.length, "file")}文件`,
+    i.same && `${count(i.same, "file")}文件完全相同`,
+    i.keep.length && `保留 ${count(i.keep.length, "setting")}设置`,
   ].filter(Boolean);
-  return parts.join(", ") || "Nothing to change";
+  return parts.join("，") || "无需更改";
 }
 
 /** Copy the mods Palm tracks in one runner into another, such as Vodka into Shadder. */
@@ -57,7 +57,7 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
     setBusy(true);
     try {
       const failed = await api.copyUndo(to, done!);
-      s.toast(failed.length ? `Undone, except: ${failed.join("; ")}` : `${name(to)} is back to how it was`);
+      s.toast(failed.length ? `已撤销，但以下除外：${failed.join("；")}` : `${name(to)} 已恢复原样`);
       await s.reload();
       onClose();
     } catch (e) {
@@ -71,7 +71,7 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
   return (
     <Modal
       wide
-      title={done ? "Copy finished" : `Copy mods to ${name(to)}`}
+      title={done ? "复制完成" : `复制模组到 ${name(to)}`}
       onClose={onClose}
       locked={busy}
       foot={
@@ -79,20 +79,20 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
           <>
             {ok.length > 0 && (
               <Button busy={busy} onClick={undo}>
-                Undo the copy
+                撤销复制
               </Button>
             )}
             <Button kind="main" disabled={busy} onClick={onClose}>
-              Done
+              完成
             </Button>
           </>
         ) : (
           <>
             <Button onClick={onClose} disabled={busy}>
-              Cancel
+              取消
             </Button>
             <Button kind="main" busy={busy} disabled={!picked.size} onClick={copy}>
-              Copy {count(picked.size, "mod")}
+              复制 {count(picked.size, "mod")}模组
             </Button>
           </>
         )
@@ -106,7 +106,7 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
       {done ? (
         <>
           <p>
-            Copied {count(ok.length, "mod")} to {name(to)}. Undo puts back every file it replaced and removes what it added.
+            已复制 {count(ok.length, "mod")}模组到 {name(to)}。撤销会还原所有被替换的文件，并移除新增的文件。
           </p>
           {failed.length > 0 && (
             <ul className="paths">
@@ -122,17 +122,17 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
         <>
           {targets.length > 2 && (
             <div className="row">
-              <select value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Copy from">
+              <select value={from} onChange={(e) => setFrom(e.target.value)} aria-label="复制来源">
                 {targets.filter((t) => t.exe !== to).map((t) => (
                   <option key={t.exe} value={t.exe}>
-                    From {t.name}
+                    从 {t.name}
                   </option>
                 ))}
               </select>
-              <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="Copy to">
+              <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="复制目标">
                 {targets.filter((t) => t.exe !== from).map((t) => (
                   <option key={t.exe} value={t.exe}>
-                    To {t.name}
+                    到 {t.name}
                   </option>
                 ))}
               </select>
@@ -140,15 +140,15 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
           )}
           <div className="row">
             <p className="soft">
-              From {name(from)} to {name(to)}. Palm backs up every file it replaces, keeps the settings already in {name(to)}, and never
-              copies saves or logs.
+              从 {name(from)} 复制到 {name(to)}。Palm 会备份每个被替换的文件，保留 {name(to)} 中已有的设置，并且从不
+              复制存档或日志。
             </p>
             <Button kind="quiet" icon={<ArrowLeftRight size={15} />} disabled={busy} onClick={() => (setFrom(to), setTo(from))}>
-              Other way round
+              反过来
             </Button>
           </div>
-          {items === null && !error && <p className="soft">Comparing the two folders…</p>}
-          {items?.length === 0 && <p>Palm tracks no mods in {name(from)} yet.</p>}
+          {items === null && !error && <p className="soft">正在比较两个文件夹…</p>}
+          {items?.length === 0 && <p>Palm 在 {name(from)} 中还没有跟踪任何模组。</p>}
           {items && items.length > 0 && (
             <ul className="mods tight">
               {items.map((i) => (
@@ -169,29 +169,29 @@ export function Transfer({ onClose, start }: { onClose: () => void; start?: { fr
                       <span className="who">
                         <b>{i.name}</b>
                         <small>
-                          {[i.version, i.there && `${name(to)} has ${i.there}`, i.blocked ?? sum(i)].filter(Boolean).join(" · ")}
+                          {[i.version, i.there && `${name(to)} 中已有 ${i.there}`, i.blocked ?? sum(i)].filter(Boolean).join(" · ")}
                         </small>
                       </span>
                     </label>
                   </div>
                   {(i.replace.length > 0 || i.keep.length > 0 || i.skipped.length > 0) && (
                     <details>
-                      <summary>Which files</summary>
+                      <summary>涉及的文件</summary>
                       {i.replace.length > 0 && (
                         <>
-                          <p className="soft">Replaced, after a backup:</p>
+                          <p className="soft">将被替换（先备份）：</p>
                           <ul className="paths">{i.replace.map((p) => <li key={p}>{p}</li>)}</ul>
                         </>
                       )}
                       {i.keep.length > 0 && (
                         <>
-                          <p className="soft">Settings kept as they are in {name(to)}:</p>
+                          <p className="soft">保留设置（保持 {name(to)} 中的原样）：</p>
                           <ul className="paths">{i.keep.map((p) => <li key={p}>{p}</li>)}</ul>
                         </>
                       )}
                       {i.skipped.length > 0 && (
                         <>
-                          <p className="soft">Not copied:</p>
+                          <p className="soft">未复制：</p>
                           <ul className="paths">
                             {i.skipped.map(([p, why]) => (
                               <li key={p}>

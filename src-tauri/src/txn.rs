@@ -80,7 +80,7 @@ fn temp_name(target: &Path) -> PathBuf {
 fn place(from: &Path, target: &Path) -> Result<()> {
     let tmp = temp_name(target);
     fsx::copy_verified(from, &tmp)?;
-    fs::rename(&tmp, target).with_context(|| format!("Replacing {}. Is the game still running?", target.display()))
+    fs::rename(&tmp, target).with_context(|| format!("正在替换 {}。游戏是否仍在运行？", target.display()))
 }
 
 impl Store {
@@ -98,7 +98,7 @@ impl Store {
         progress: Progress,
         commit: impl FnOnce(&[Step]) -> Result<()>,
     ) -> Result<()> {
-        ensure!(!self.pending(), "An earlier change was interrupted. Restart Palm so it can be undone first.");
+        ensure!(!self.pending(), "上一次更改被中断了。请重启 Palm，以便先撤销该更改。");
         let set = self.backups.join(id);
         let size = |p: &Path| fs::metadata(p).map_or(0, |m| m.len());
         let space: Vec<_> = changes
@@ -122,14 +122,14 @@ impl Store {
         if let Err(e) = commit(&journal.steps) {
             return Err(self.fail(&journal, e));
         }
-        fs::remove_file(&self.journal).context("Closing the change journal")
+        fs::remove_file(&self.journal).context("关闭更改日志")
     }
 
     fn fail(&self, journal: &Journal, cause: anyhow::Error) -> anyhow::Error {
         match self.undo(journal) {
-            Ok(()) => cause.context("Nothing was changed: every file was put back"),
+            Ok(()) => cause.context("未做任何更改：所有文件均已还原"),
             Err(e) => cause.context(format!(
-                "Putting files back also failed ({e:#}). Close the game and restart Palm to try again. Copies are in {}",
+                "还原文件也失败了（{e:#}）。请关闭游戏并重启 Palm 后重试。副本位于 {}",
                 self.backups.join(&journal.id).display()
             )),
         }
@@ -146,7 +146,7 @@ impl Store {
         };
         for (i, s) in j.steps.iter().enumerate() {
             if let Some(undo) = &s.undo {
-                progress(i, total, "Backing up");
+                progress(i, total, "备份中");
                 fsx::copy_verified(&s.target, undo)?;
                 kept.files.push(BackupFile { target: s.target.clone(), copy: undo.clone() });
             }
@@ -156,18 +156,18 @@ impl Store {
         }
         for i in 0..total {
             let Some(put) = j.steps[i].put.clone() else { continue };
-            progress(i, total, "Copying");
+            progress(i, total, "复制中");
             let target = j.steps[i].target.clone();
-            let dir = target.parent().context("No parent folder")?;
+            let dir = target.parent().context("没有上级文件夹")?;
             let missing: Vec<_> = dir.ancestors().take_while(|d| !d.exists()).map(Path::to_path_buf).collect();
             if !missing.is_empty() {
                 // Journal first: undo tolerates a folder that was never made, not an unknown one.
                 j.made_dirs.extend(missing.into_iter().rev());
                 fsx::write_json(&self.journal, j)?;
-                fs::create_dir_all(dir).with_context(|| format!("Creating {}", dir.display()))?;
+                fs::create_dir_all(dir).with_context(|| format!("正在创建 {}", dir.display()))?;
             }
             let sha = fsx::copy_verified(&put, &temp_name(&target))?;
-            ensure!(Some(&sha) == j.steps[i].put_sha.as_ref(), "{} changed while it was being installed", put.display());
+            ensure!(Some(&sha) == j.steps[i].put_sha.as_ref(), "{} 在安装过程中发生了变化", put.display());
         }
         j.applying = true;
         fsx::write_json(&self.journal, j)?;
@@ -176,13 +176,13 @@ impl Store {
             if CRASH_AFTER.get() == Some(i) {
                 anyhow::bail!("simulated crash");
             }
-            progress(i, total, if s.put.is_some() { "Installing" } else { "Removing" });
+            progress(i, total, if s.put.is_some() { "安装中" } else { "移除中" });
             if s.put.is_some() {
                 fs::rename(temp_name(&s.target), &s.target)
-                    .with_context(|| format!("Replacing {}. Is the game still running?", s.target.display()))?;
+                    .with_context(|| format!("正在替换 {}。游戏是否仍在运行？", s.target.display()))?;
             } else if s.target.exists() {
                 fs::remove_file(&s.target)
-                    .with_context(|| format!("Removing {}. Is the game still running?", s.target.display()))?;
+                    .with_context(|| format!("正在移除 {}。游戏是否仍在运行？", s.target.display()))?;
             }
         }
         Ok(())
@@ -205,7 +205,7 @@ impl Store {
                 }
                 // Only remove what this change put there.
                 None if s.target.exists() && Some(fsx::sha256_file(&s.target)?) == s.put_sha => {
-                    fs::remove_file(&s.target).with_context(|| format!("Removing {}", s.target.display()))
+                    fs::remove_file(&s.target).with_context(|| format!("正在移除 {}", s.target.display()))
                 }
                 None => Ok(()),
             })();
@@ -220,7 +220,7 @@ impl Store {
             let _ = fs::remove_dir(d);
         }
         let _ = fs::remove_dir_all(self.backups.join(&j.id));
-        fs::remove_file(&self.journal).context("Closing the change journal")
+        fs::remove_file(&self.journal).context("关闭更改日志")
     }
 
     /// Undo a change that was cut short. `committed` tells whether its record was saved,
@@ -251,10 +251,10 @@ impl Store {
     }
 
     pub fn drop_set(&self, id: &str) -> Result<()> {
-        ensure!(fsx::safe_name(id), "Invalid backup name");
+        ensure!(fsx::safe_name(id), "无效的备份名称");
         let dir = self.backups.join(id);
         if dir.exists() {
-            fs::remove_dir_all(&dir).with_context(|| format!("Deleting {}", dir.display()))?;
+            fs::remove_dir_all(&dir).with_context(|| format!("正在删除 {}", dir.display()))?;
         }
         Ok(())
     }

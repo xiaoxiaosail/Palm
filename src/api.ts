@@ -273,14 +273,14 @@ export const api = {
 
 export const pickFolder = (title: string) => open({ directory: true, title }) as Promise<string | null>;
 export const pickRunner = () =>
-  open({ title: "Choose vodka.exe, or Shadder's engine\\shadder-v10-engine.exe", filters: [{ name: "Runner", extensions: ["exe"] }] }) as Promise<string | null>;
+  open({ title: "选择 vodka.exe，或 Shadder 的 engine\\shadder-v10-engine.exe", filters: [{ name: "运行器", extensions: ["exe"] }] }) as Promise<string | null>;
 export const pickLauncher = () =>
-  open({ title: "Choose the launcher you start the game with", filters: [{ name: "Programs", extensions: ["exe"] }] }) as Promise<string | null>;
+  open({ title: "选择你用来启动游戏的启动器", filters: [{ name: "程序", extensions: ["exe"] }] }) as Promise<string | null>;
 export const MOD_FILES = ["zip", "rar", "7z", "asi", "dll", "luau", "rpf"];
 export const pickMod = () =>
   open({
-    title: "Choose a mod file",
-    filters: [{ name: "Mods", extensions: MOD_FILES }],
+    title: "选择模组文件",
+    filters: [{ name: "模组文件", extensions: MOD_FILES }],
   }) as Promise<string | null>;
 
 /** Pictures load through the app, which caches them and checks they are pictures. */
@@ -291,26 +291,26 @@ export const size = (n: number) =>
   n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`;
 
 export const day = (s: string | null) =>
-  s ? new Date(s).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "unknown";
+  s ? new Date(s).toLocaleDateString("zh-CN", { day: "numeric", month: "short", year: "numeric" }) : "未知";
 
 export const ago = (s: string | number | null) => {
-  if (!s) return "unknown";
+  if (!s) return "未知";
   const sec = (Date.now() - (typeof s === "number" ? s * 1000 : Date.parse(s))) / 1000;
-  const f = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  const f = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
   for (const [unit, n] of [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]] as const)
     if (sec >= n) return f.format(-Math.floor(sec / n), unit);
-  return "just now";
+  return "刚刚";
 };
 
 export const CATEGORIES: Record<string, string> = {
-  fixes: "Fixes",
-  fun: "Gameplay",
-  graphics: "Graphics",
-  hooks: "Loaders",
-  menus: "Trainers",
-  multiplayer: "Multiplayer",
-  other: "Other",
-  unsorted: "Other",
+  fixes: "修复",
+  fun: "玩法",
+  graphics: "画面",
+  hooks: "加载器",
+  menus: "修改器",
+  multiplayer: "多人游戏",
+  other: "其他",
+  unsorted: "其他",
 };
-export const SOURCES: Record<string, string> = { portwatch: "PortWatch", github: "GitHub", gta6mods: "GTA6-Mods.io", link: "Your link", file: "From your PC" };
+export const SOURCES: Record<string, string> = { portwatch: "PortWatch", github: "GitHub", gta6mods: "GTA6-Mods.io", link: "你的链接", file: "来自本机" };
 export const VISE = "github:letilav0/vise";

@@ -61,9 +61,9 @@ fn sweep(dir: &Path, depth: u8, found: &mut Found) {
         let Ok(name) = entry.file_name().into_string() else { continue };
         if kind.is_file() {
             if name.eq_ignore_ascii_case(GAME_EXE) {
-                found.game(dir.to_path_buf(), "Found on this PC");
+                found.game(dir.to_path_buf(), "在本机找到");
             } else if runner::is_runner_name(&name) {
-                found.runner(entry.path(), "Found on this PC");
+                found.runner(entry.path(), "在本机找到");
             }
         } else if kind.is_dir() && depth > 0 && !skip(&name) {
             sweep(&entry.path(), depth - 1, found);
@@ -74,8 +74,8 @@ fn sweep(dir: &Path, depth: u8, found: &mut Found) {
 pub fn run(local: &Path, roaming: &Path, roots: &[PathBuf]) -> Found {
     let mut found = Found::default();
     if let Some(l) = runner::launcher_config(roaming) {
-        l.runner.into_iter().for_each(|p| found.runner(p, "Vodka's launcher"));
-        l.game.into_iter().for_each(|p| found.game(p, "Vodka's launcher"));
+        l.runner.into_iter().for_each(|p| found.runner(p, "Vodka 启动器"));
+        l.game.into_iter().for_each(|p| found.game(p, "Vodka 启动器"));
     }
     let al = local.join("AmericasLauncher");
     let cfg: Value = fsx::read_json(&al.join("config.json")).unwrap_or_default();
@@ -87,7 +87,7 @@ pub fn run(local: &Path, roaming: &Path, roots: &[PathBuf]) -> Found {
         for entry in fs::read_dir(base).into_iter().flatten().flatten() {
             let release = entry.path().join("target").join("release");
             for exe in ["vodka.exe", "larp.exe"] {
-                found.runner(release.join(exe), "AmericasLauncher build");
+                found.runner(release.join(exe), "AmericasLauncher 构建产物");
             }
         }
     }

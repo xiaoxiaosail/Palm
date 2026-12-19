@@ -182,12 +182,12 @@ async fn work<T: Send + 'static>(app: AppHandle, what: &'static str, f: impl FnO
         let s = app.state::<App>();
         let _one = lock(&s.busy);
         f(&s).map_err(|e| {
-            say(&s.data, &format!("{what} failed: {e:#}"));
+            say(&s.data, &format!("{what} 失败：{e:#}"));
             format!("{e:#}")
         })
     })
     .await
-    .map_err(|e| format!("{what} stopped unexpectedly: {e}"))?
+    .map_err(|e| format!("{what} 意外中止：{e}"))?
 }
 
 fn text(e: anyhow::Error) -> String {
@@ -214,7 +214,7 @@ impl App {
         let extra = if s.runner_exe.as_deref().is_some_and(|e| runner::same_path(e, exe)) {
             s.mods_dir
         } else {
-            s.targets.iter().find(|t| runner::same_path(&t.exe, exe)).context("Palm does not know that runner. Set it up in Settings first.")?.mods_dir.clone()
+            s.targets.iter().find(|t| runner::same_path(&t.exe, exe)).context("Palm 不认识那个运行器。请先在「设置」中设置好它。")?.mods_dir.clone()
         };
         runner::inspect(exe, extra.as_deref(), launcher().as_ref())
     }
@@ -229,7 +229,7 @@ impl App {
             TargetInfo {
                 exe: exe.clone(),
                 name: ok.map_or_else(
-                    || runner::kind(exe).map_or_else(|| exe.file_stem().unwrap_or_default().to_string_lossy().into_owned(), |k| format!("{k} (not found)")),
+                    || runner::kind(exe).map_or_else(|| exe.file_stem().unwrap_or_default().to_string_lossy().into_owned(), |k| format!("{k}（未找到）")),
                     |r| r.name.clone(),
                 ),
                 mods: records.iter().filter(|x| runner::same_path(&x.runner_dir, dir)).count(),
@@ -246,8 +246,8 @@ impl App {
     }
     /// The runner, ready to be changed.
     fn idle_runner(&self) -> Result<Runner> {
-        let r = self.runner()?.context("Set your Vodka folder first")?;
-        ensure!(!r.running, "Vodka is running. Close the game first.");
+        let r = self.runner()?.context("请先设置你的 Vodka 文件夹")?;
+        ensure!(!r.running, "Vodka 正在运行。请先关闭游戏。");
         Ok(r)
     }
     /// The game folder, if it really holds the game.
@@ -266,7 +266,7 @@ impl App {
             return Ok(m);
         }
         let rec = self.library.load()?.into_iter().find(|r| r.info.uid == uid);
-        rec.map(|r| r.info).context("This mod is no longer listed. Refresh Discover.")
+        rec.map(|r| r.info).context("该模组已不在列表中。请刷新「发现」。")
     }
     fn with_env<T>(&self, f: impl FnOnce(&Env) -> Result<T>) -> Result<T> {
         let (runner, build, records) = (self.runner()?, self.game_build(), self.library.load()?);
@@ -295,7 +295,7 @@ impl App {
         if self.settings().save_copies
             && let Err(e) = saves::keep(&self.save_store(), &self.titles(r), why, false)
         {
-            say(&self.data, &format!("Copying the saves failed: {e:#}"));
+            say(&self.data, &format!("备份存档失败：{e:#}"));
         }
     }
     fn drop_stage(&self, token: &str) {
@@ -305,9 +305,9 @@ impl App {
     }
     fn review(&self, token: &str) -> Result<(Review, Runner)> {
         let staged = lock(&self.staged);
-        let s = staged.get(token).context("This review has expired. Open the mod again.")?;
+        let s = staged.get(token).context("本次检查已过期。请重新打开该模组。")?;
         self.with_env(|env| {
-            let r = env.runner.context("Set your Vodka folder first")?.clone();
+            let r = env.runner.context("请先设置你的 Vodka 文件夹")?.clone();
             let mut plan = plan::build(&s.dir, &r, s.variant.as_deref(), s.place)?;
             let game = self.game_dir();
             plan::game_archives(&mut plan, &s.dir, game.as_deref(), s.variant.as_deref(), s.replace_game)?;
@@ -321,7 +321,7 @@ impl App {
                 .records
                 .iter()
                 .find(|x| x.info.uid == s.info.uid && runner::same_path(&x.runner_dir, &r.dir))
-                .map(|x| x.version.clone().unwrap_or_else(|| "unknown version".into()));
+                .map(|x| x.version.clone().unwrap_or_else(|| "未知版本".into()));
             let review = Review {
                 token: token.into(),
                 info: s.info.clone(),
@@ -445,14 +445,14 @@ fn save_settings(s: Tauri<App>, settings: Settings) -> Res<Boot> {
             runner::validate_game(d)?;
         }
         if let Some(d) = new.mods_dir.as_ref().filter(|d| old.mods_dir.as_ref() != Some(d)) {
-            ensure!(d.is_absolute() && d.is_dir(), "{} is not a folder Palm can open", d.display());
-            ensure!(!d.join(runner::GAME_EXE).exists(), "That is the game's own folder. Choose a separate mod folder.");
+            ensure!(d.is_absolute() && d.is_dir(), "{} 不是 Palm 可以打开的文件夹", d.display());
+            ensure!(!d.join(runner::GAME_EXE).exists(), "那是游戏本体的文件夹。请选择一个单独的模组文件夹。");
         }
         if let Some(p) = new.launcher_exe.as_ref().filter(|p| old.launcher_exe.as_ref() != Some(p)) {
             play::validate(p)?;
         }
-        ensure!(new.download_dir.is_absolute(), "Choose a full path for downloads");
-        fs::create_dir_all(&new.download_dir).with_context(|| format!("Cannot use {}", new.download_dir.display()))?;
+        ensure!(new.download_dir.is_absolute(), "请为下载文件夹选择一个完整路径");
+        fs::create_dir_all(&new.download_dir).with_context(|| format!("无法使用 {}", new.download_dir.display()))?;
         // Added through `add_link`, which checks them.
         new.links = old.links;
         // Switching runner keeps the old one, with its own folders, and brings back the new one's.
@@ -526,7 +526,7 @@ async fn gather(s: &App, fresh: bool) -> (Vec<ModInfo>, Vec<SourceState>) {
                 states.push(SourceState { id, count: 0, fetched_at: Some(l.fetched_at), stale: l.stale, error: None });
             }
             Err(e) => {
-                say(&s.data, &format!("Source {id}: {e:#}"));
+                say(&s.data, &format!("来源 {id}：{e:#}"));
                 states.push(SourceState { id, count: 0, fetched_at: None, stale: None, error: Some(text(e)) });
             }
         }
@@ -599,7 +599,7 @@ fn precheck(s: Tauri<App>, uid: String) -> Res<Report> {
 async fn add_link(s: Tauri<'_, App>, link: String) -> Res<Listed> {
     let m = forge::from_link(&s.net, &link).await.map_err(text)?;
     if policy::unlisted(&m) {
-        return Err("Palm does not support this repository.".into());
+        return Err("Palm 不支持这个仓库。".into());
     }
     let mut set = s.settings();
     let known = lock(&s.catalogue).iter().any(|o| o.uid == m.uid);
@@ -634,23 +634,23 @@ pub struct Started {
 async fn download(s: Tauri<'_, App>, uid: String, tag: Option<String>, asset: Option<String>) -> Res<Started> {
     let m = s.find(&uid).map_err(text)?;
     if policy::unlisted(&m) {
-        return Err(policy::refused(&m).unwrap_or("Palm does not support this mod.").into());
+        return Err(policy::refused(&m).unwrap_or("Palm 不支持这个模组。").into());
     }
     if m.repo.is_empty() {
-        return Ok(Started { id: None, manual: Some("The site lets people download, but not programs.".into()) });
+        return Ok(Started { id: None, manual: Some("该网站允许人工下载，但不允许程序自动下载。".into()) });
     }
     let all = forge::releases(&s.net, &m, false).await.map_err(text)?;
     let (tag, a) = match (tag, asset) {
         (Some(tag), Some(asset)) => {
-            let rel = all.into_iter().find(|r| r.tag == tag).ok_or("That release is gone. Refresh and try again.")?;
-            (tag, rel.assets.into_iter().find(|a| a.name == asset).ok_or("That file is gone. Refresh and try again.")?)
+            let rel = all.into_iter().find(|r| r.tag == tag).ok_or("该发布版本已不存在。请刷新后重试。")?;
+            (tag, rel.assets.into_iter().find(|a| a.name == asset).ok_or("该文件已不存在。请刷新后重试。")?)
         }
         _ => match forge::best(&all) {
             Some((r, a)) => (r.tag.clone(), a.clone()),
             None => {
                 let why = match all.iter().flat_map(|r| &r.assets).next() {
-                    Some(_) => "Its author only shares it in a form Palm cannot install by itself, such as a setup program.",
-                    None => "Its author has not attached a file to download.",
+                    Some(_) => "作者只提供了 Palm 无法自动安装的形式（例如安装程序）。",
+                    None => "作者没有附带可供下载的文件。",
                 };
                 return Ok(Started { id: None, manual: Some(why.into()) });
             }
@@ -660,7 +660,7 @@ async fn download(s: Tauri<'_, App>, uid: String, tag: Option<String>, asset: Op
         return Err(why);
     }
     if policy::refused_files([a.name.as_str()].into_iter()).is_some() {
-        return Err("Palm does not support this mod.".into());
+        return Err("Palm 不支持这个模组。".into());
     }
     let id = s.downloads.add(&s.settings().download_dir, m, Some(tag), a.name, a.url, a.size, a.sha256).map_err(text)?;
     Ok(Started { id: Some(id), manual: None })
@@ -679,7 +679,7 @@ async fn download_action(s: Tauri<'_, App>, id: String, action: String) -> Res<(
         "cancel" => s.downloads.cancel(&id),
         "clear" => s.downloads.clear_done(false),
         "clear-files" => s.downloads.clear_done(true),
-        _ => return Err("Unknown action".into()),
+        _ => return Err("未知操作".into()),
     }
     Ok(())
 }
@@ -696,14 +696,14 @@ enum From {
 /// Unpack into a private staging folder and report on what is inside. Changes nothing else.
 #[tauri::command]
 async fn prepare(app: AppHandle, from: From) -> Res<Review> {
-    work(app, "Reading the mod", move |s| {
+    work(app, "读取模组", move |s| {
         let (path, mut info, version, integrity, download) = match from {
             From::Download(id) => {
                 let i = s.downloads.get(&id)?;
-                ensure!(i.state == downloads::State::Done, "This download has not finished");
+                ensure!(i.state == downloads::State::Done, "这个下载尚未完成");
                 let integrity = match &i.sha256 {
                     Some(want) => {
-                        ensure!(fsx::sha256_file(&i.path)?.eq_ignore_ascii_case(want), "The file changed after it was downloaded. Download it again.");
+                        ensure!(fsx::sha256_file(&i.path)?.eq_ignore_ascii_case(want), "文件在下载后被改动过。请重新下载。");
                         Integrity::Verified
                     }
                     None => Integrity::NoChecksum,
@@ -712,12 +712,12 @@ async fn prepare(app: AppHandle, from: From) -> Res<Review> {
             }
             From::Page { uid, path } => {
                 let info = s.find(&uid)?;
-                ensure!(!policy::unlisted(&info), "Palm does not support this mod.");
+                ensure!(!policy::unlisted(&info), "Palm 不支持这个模组。");
                 let version = info.version.clone();
                 (path, info, version, Integrity::Local, None)
             }
             From::File(path) => {
-                let name = path.file_name().and_then(|n| n.to_str()).context("Unreadable file name")?;
+                let name = path.file_name().and_then(|n| n.to_str()).context("无法读取文件名")?;
                 let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
                 let version = plan::first_version(stem);
                 // The same mod in a newer file should count as an update, so leave the version out.
@@ -735,13 +735,13 @@ async fn prepare(app: AppHandle, from: From) -> Res<Review> {
             }
         };
         if let Some(threat) = defender::scan(&path) {
-            say(&s.data, &format!("{} flagged by Windows Security: {threat}", info.name));
+            say(&s.data, &format!("{} 被 Windows 安全中心标记：{threat}", info.name));
             if let Some(id) = &download {
                 let _ = fs::remove_file(&path);
                 s.downloads.cancel(id);
                 s.take_off_list(&info.uid, version.clone())?;
             }
-            bail!("Windows Security flagged this download as {threat}, so Palm did not install it.");
+            bail!("Windows 安全中心将此下载标记为 {threat}，因此 Palm 没有安装它。");
         }
         let token = format!("{}", chrono::Utc::now().timestamp_micros());
         let dir = s.data.join("staging").join(&token);
@@ -802,7 +802,7 @@ fn name_from_contents(dir: &Path, info: &mut ModInfo) -> Result<()> {
 
 #[tauri::command]
 async fn choose(app: AppHandle, token: String, variant: Option<String>, place: Place, replace_game: Option<bool>) -> Res<Review> {
-    work(app, "Checking the mod", move |s| {
+    work(app, "检查模组", move |s| {
         if let Some(st) = lock(&s.staged).get_mut(&token) {
             (st.variant, st.place, st.replace_game) = (variant, place, replace_game);
         }
@@ -826,23 +826,23 @@ fn progress(app: &AppHandle) -> impl Fn(usize, usize, &str) + use<> {
 #[tauri::command]
 async fn install(app: AppHandle, token: String, accepted: bool) -> Res<Record> {
     let tell = progress(&app);
-    work(app, "Install", move |s| {
+    work(app, "安装", move |s| {
         let (review, r) = s.review(&token)?;
-        ensure!(!r.running, "Vodka is running. Close the game first.");
+        ensure!(!r.running, "Vodka 正在运行。请先关闭游戏。");
         // A missing mod it needs may have been added by hand under another name, so the user may go on.
         if let Some(b) = review.report.findings.iter().find(|f| f.level == Level::Block && !(accepted && f.fix.as_deref() == Some("mods"))) {
             bail!("{}. {}", b.title, b.detail);
         }
         ensure!(
             accepted || !review.report.findings.iter().any(|f| f.level == Level::Warn),
-            "The check found a possible problem. Read it and confirm before installing."
+            "检查发现了一个可能的问题。请先阅读并确认后再安装。"
         );
         let (dir, download) = {
             let st = lock(&s.staged);
-            let st = st.get(&token).context("This review has expired")?;
+            let st = st.get(&token).context("本次检查已过期")?;
             (st.dir.clone(), st.download.clone())
         };
-        s.keep_saves(&r, &format!("Before installing {}", review.info.name));
+        s.keep_saves(&r, &format!("安装 {} 之前", review.info.name));
         let rec = s.library.install(
             Install {
                 runner: &r,
@@ -858,7 +858,7 @@ async fn install(app: AppHandle, token: String, accepted: bool) -> Res<Record> {
             &tell,
         )?;
         s.drop_stage(&token);
-        say(&s.data, &format!("Installed {} {} ({} files)", rec.info.name, rec.version.as_deref().unwrap_or(""), rec.files.len()));
+        say(&s.data, &format!("已安装 {} {}（{} 个文件）", rec.info.name, rec.version.as_deref().unwrap_or(""), rec.files.len()));
         if let Some(id) = download.filter(|_| s.settings().delete_after_install)
             && let Ok(i) = s.downloads.get(&id)
         {
@@ -885,7 +885,7 @@ fn installed(s: Tauri<App>) -> Res<Vec<InstalledMod>> {
     if let (Some(build), Ok(_one)) = (s.game_build(), s.busy.try_lock())
         && let Err(e) = s.library.note_build(&build, None)
     {
-        say(&s.data, &format!("Could not note the game version: {e:#}"));
+        say(&s.data, &format!("无法记录游戏版本：{e:#}"));
     }
     let make = |env: &Env| {
         // Test results move on after install, so use the current listing where there is one.
@@ -914,8 +914,8 @@ fn installed(s: Tauri<App>) -> Res<Vec<InstalledMod>> {
 /// The user says these mods still work after the game changed.
 #[tauri::command]
 async fn still_works(app: AppHandle, ids: Vec<String>) -> Res<()> {
-    work(app, "Noting the game version", move |s| {
-        let build = s.game_build().context("Palm cannot read your game version")?;
+    work(app, "记录游戏版本", move |s| {
+        let build = s.game_build().context("Palm 无法读取你的游戏版本")?;
         s.library.note_build(&build, Some(&ids))
     })
     .await
@@ -929,14 +929,14 @@ fn uninstall_preview(s: Tauri<App>, id: String) -> Res<Preview> {
 #[tauri::command]
 async fn uninstall(app: AppHandle, id: String, remove_changed: bool) -> Res<Vec<PathBuf>> {
     let tell = progress(&app);
-    work(app, "Uninstall", move |s| {
+    work(app, "卸载", move |s| {
         // The folder may be gone; the mod can still be taken off the list then.
         if let Ok(Some(r)) = s.runner() {
-            ensure!(!r.running, "Vodka is running. Close the game first.");
-            s.keep_saves(&r, "Before uninstalling a mod");
+            ensure!(!r.running, "Vodka 正在运行。请先关闭游戏。");
+            s.keep_saves(&r, "卸载模组之前");
         }
         let kept = s.library.uninstall(&id, remove_changed, &tell)?;
-        say(&s.data, &format!("Uninstalled {id}, {} changed files kept", kept.len()));
+        say(&s.data, &format!("已卸载 {id}，保留了 {} 个改动过的文件", kept.len()));
         Ok(kept)
     })
     .await
@@ -944,7 +944,7 @@ async fn uninstall(app: AppHandle, id: String, remove_changed: bool) -> Res<Vec<
 
 #[tauri::command]
 async fn set_enabled(app: AppHandle, id: String, on: bool) -> Res<()> {
-    work(app, "Switching the mod", move |s| {
+    work(app, "切换模组开关", move |s| {
         s.idle_runner()?;
         s.library.set_enabled(&id, on)
     })
@@ -1019,12 +1019,12 @@ fn mod_files(s: Tauri<App>) -> Res<Vec<Loose>> {
 }
 
 fn scanned(r: &Runner, path: &Path) -> Result<FoundMod> {
-    runner::scan(r).into_iter().find(|f| f.path == path).context("That file is no longer there")
+    runner::scan(r).into_iter().find(|f| f.path == path).context("该文件已不存在")
 }
 
 #[tauri::command]
 async fn toggle_file(app: AppHandle, path: PathBuf, on: bool) -> Res<()> {
-    work(app, "Switching the file", move |s| {
+    work(app, "切换文件开关", move |s| {
         let f = scanned(&s.idle_runner()?, &path)?;
         runner::toggle(&f.path, f.slot, on).map(|_| ())
     })
@@ -1033,13 +1033,13 @@ async fn toggle_file(app: AppHandle, path: PathBuf, on: bool) -> Res<()> {
 
 #[tauri::command]
 async fn toggle_vise(app: AppHandle, on: bool) -> Res<()> {
-    work(app, "Switching VISE", move |s| runner::toggle_vise(&s.idle_runner()?, on)).await
+    work(app, "切换 VISE 开关", move |s| runner::toggle_vise(&s.idle_runner()?, on)).await
 }
 
 #[tauri::command]
 async fn adopt(app: AppHandle, path: PathBuf) -> Res<Record> {
-    work(app, "Adding to your list", move |s| {
-        let r = s.runner()?.context("Set your Vodka folder first")?;
+    work(app, "添加到你的列表", move |s| {
+        let r = s.runner()?.context("请先设置你的 Vodka 文件夹")?;
         let f = scanned(&r, &path)?;
         let stem = f.name.split('.').next().unwrap_or(&f.name).to_string();
         let info = ModInfo {
@@ -1057,7 +1057,7 @@ async fn adopt(app: AppHandle, path: PathBuf) -> Res<Record> {
 /// Palm's own releases, newest first, with their notes.
 #[tauri::command]
 async fn palm_notes(s: Tauri<'_, App>, fresh: bool) -> Res<Vec<forge::Release>> {
-    let palm = ModInfo { forge: "github".into(), repo: "signup098ezxs/Palm".into(), ..Default::default() };
+    let palm = ModInfo { forge: "github".into(), repo: "xiaoxiaosail/Palm".into(), ..Default::default() };
     forge::releases(&s.net, &palm, fresh).await.map_err(text)
 }
 
@@ -1073,7 +1073,7 @@ fn notes_seen(s: Tauri<App>) -> Res<()> {
 fn add_target(s: Tauri<App>, exe: PathBuf) -> Res<Boot> {
     (|| -> Result<()> {
         let r = runner::inspect(&exe, None, None)?;
-        ensure!(r.name == "Vodka" || r.name == "Shadder" || r.custom, "Palm supports Vodka, Shadder and a custom folder here");
+        ensure!(r.name == "Vodka" || r.name == "Shadder" || r.custom, "此处支持 Vodka、Shadder 或自定义文件夹");
         let mut set = s.settings();
         let cur = set.runner_exe.as_ref().and_then(|e| runner::inspect(e, None, None).ok());
         if cur.is_none_or(|c| c.name == r.name) {
@@ -1113,7 +1113,7 @@ pub struct Copied {
 impl App {
     fn two(&self, from: &Path, to: &Path) -> Result<(Runner, Runner)> {
         let (a, b) = (self.runner_at(from)?, self.runner_at(to)?);
-        ensure!(!runner::same_path(&a.dir, &b.dir), "Choose two different runners");
+        ensure!(!runner::same_path(&a.dir, &b.dir), "请选择两个不同的运行器");
         Ok((a, b))
     }
 }
@@ -1134,10 +1134,10 @@ fn copy_preview(s: Tauri<App>, from: PathBuf, to: PathBuf) -> Res<Vec<transfer::
 #[tauri::command]
 async fn copy_mods(app: AppHandle, from: PathBuf, to: PathBuf, ids: Vec<String>) -> Res<Vec<Copied>> {
     let tell = progress(&app);
-    work(app, "Copying mods", move |s| {
+    work(app, "复制模组", move |s| {
         let (a, b) = s.two(&from, &to)?;
-        ensure!(!b.running, "{} is running. Close the game first.", b.name);
-        s.keep_saves(&b, "Before copying mods");
+        ensure!(!b.running, "{} 正在运行。请先关闭游戏。", b.name);
+        s.keep_saves(&b, "复制模组之前");
         let mut recs: Vec<Record> =
             s.library.load()?.into_iter().filter(|r| ids.contains(&r.id) && runner::same_path(&r.runner_dir, &a.dir)).collect();
         recs.sort_by_key(|r| r.framework.is_none()); // VISE and ViceHook before the mods that use them
@@ -1146,10 +1146,10 @@ async fn copy_mods(app: AppHandle, from: PathBuf, to: PathBuf, ids: Vec<String>)
             let one = || -> Result<(String, Option<String>)> {
                 // Never undo an update made in the other runner.
                 if let Some(v) = transfer::newer_there(&rec, &s.library.load()?, &b) {
-                    bail!("{} already has a newer version ({v})", b.name);
+                    bail!("{} 已经有更新的版本（{v}）", b.name);
                 }
                 let mut p = transfer::piece(&rec, &a);
-                ensure!(!p.plan.files.is_empty(), "Nothing in it can be copied");
+                ensure!(!p.plan.files.is_empty(), "其中没有可以复制的内容");
                 let targets = library::targets(&b, &p.plan, None)?;
                 let off: Vec<PathBuf> = p.off.iter().map(|&i| targets[i].clone()).collect();
                 let dir = s.data.join("copying");
@@ -1187,7 +1187,7 @@ async fn copy_mods(app: AppHandle, from: PathBuf, to: PathBuf, ids: Vec<String>)
             });
         }
         let ok = out.iter().filter(|c| c.error.is_none()).count();
-        say(&s.data, &format!("Copied {ok} of {} mods from {} to {}", out.len(), a.dir.display(), b.dir.display()));
+        say(&s.data, &format!("已复制的模组：{} 个中的 {ok} 个（{} → {}）", out.len(), a.dir.display(), b.dir.display()));
         Ok(out)
     })
     .await
@@ -1197,9 +1197,9 @@ async fn copy_mods(app: AppHandle, from: PathBuf, to: PathBuf, ids: Vec<String>)
 #[tauri::command]
 async fn copy_undo(app: AppHandle, to: PathBuf, done: Vec<Copied>) -> Res<Vec<String>> {
     let tell = progress(&app);
-    work(app, "Undoing the copy", move |s| {
+    work(app, "撤销复制", move |s| {
         let b = s.runner_at(&to)?;
-        ensure!(!b.running, "{} is running. Close the game first.", b.name);
+        ensure!(!b.running, "{} 正在运行。请先关闭游戏。", b.name);
         let mut failed = vec![];
         for c in done.iter().rev().filter(|c| c.error.is_none()) {
             let r = match &c.undo_set {
@@ -1210,7 +1210,7 @@ async fn copy_undo(app: AppHandle, to: PathBuf, done: Vec<Copied>) -> Res<Vec<St
                 failed.push(format!("{}: {e:#}", c.name));
             }
         }
-        say(&s.data, &format!("Undid a copy into {}, {} failed", b.dir.display(), failed.len()));
+        say(&s.data, &format!("已撤销复制到 {} 的操作，{} 个失败", b.dir.display(), failed.len()));
         Ok(failed)
     })
     .await
@@ -1220,9 +1220,9 @@ async fn copy_undo(app: AppHandle, to: PathBuf, done: Vec<Copied>) -> Res<Vec<St
 #[tauri::command(async)]
 fn start_game(s: Tauri<App>) -> Res<()> {
     let r = s.idle_runner().map_err(text)?;
-    let l = s.launcher(&r).ok_or("Choose your launcher in Settings first")?;
+    let l = s.launcher(&r).ok_or("请先在「设置」中选择你的启动器")?;
     play::start(&l).map_err(text)?;
-    say(&s.data, &format!("Started {}", l.name));
+    say(&s.data, &format!("已启动 {}", l.name));
     Ok(())
 }
 
@@ -1234,22 +1234,22 @@ fn save_list(s: Tauri<App>) -> Vec<saves::Copy> {
 /// Copy the saves now. False when the newest copy is already the same.
 #[tauri::command]
 async fn save_now(app: AppHandle) -> Res<bool> {
-    work(app, "Copying the saves", |s| {
+    work(app, "复制存档", |s| {
         let titles = s.titles(&s.idle_runner()?);
-        ensure!(titles.iter().any(|t| t.join("saves").is_dir()), "Palm found no saves yet. Play and save once first.");
-        Ok(saves::keep(&s.save_store(), &titles, "Saved by you", true)?.is_some())
+        ensure!(titles.iter().any(|t| t.join("saves").is_dir()), "Palm 还没有找到存档。请先游玩并保存一次。");
+        Ok(saves::keep(&s.save_store(), &titles, "由你手动保存", true)?.is_some())
     })
     .await
 }
 
 #[tauri::command]
 async fn save_restore(app: AppHandle, id: String) -> Res<()> {
-    work(app, "Restoring the saves", move |s| {
+    work(app, "恢复存档", move |s| {
         let r = s.idle_runner()?;
         // Not optional here: restoring must itself be possible to undo.
-        saves::keep(&s.save_store(), &s.titles(&r), "Before restoring a save", true)?;
+        saves::keep(&s.save_store(), &s.titles(&r), "恢复存档之前", true)?;
         saves::restore(&s.save_store(), &id)?;
-        say(&s.data, &format!("Restored saves {id}"));
+        say(&s.data, &format!("已恢复存档 {id}"));
         Ok(())
     })
     .await
@@ -1257,7 +1257,7 @@ async fn save_restore(app: AppHandle, id: String) -> Res<()> {
 
 #[tauri::command]
 async fn save_forget(app: AppHandle, id: String) -> Res<()> {
-    work(app, "Deleting a save copy", move |s| saves::forget(&s.save_store(), &id)).await
+    work(app, "删除存档副本", move |s| saves::forget(&s.save_store(), &id)).await
 }
 
 #[derive(Serialize)]
@@ -1316,15 +1316,15 @@ fn saves_missing_mods(s: Tauri<App>, from: PathBuf, to: PathBuf) -> Res<Vec<ModN
 /// Replace `to`'s saves with a copy of `from`'s, after copying `to`'s saves to Palm's backups.
 #[tauri::command]
 async fn import_saves(app: AppHandle, from: PathBuf, to: PathBuf) -> Res<()> {
-    work(app, "Importing saves", move |s| {
+    work(app, "导入存档", move |s| {
         let (a, b) = s.two(&from, &to)?;
-        ensure!(!a.running && !b.running, "Close the game first.");
-        let src = s.save_home(&a).context("This runner has no saves")?;
-        let dst = s.save_home(&b).context("A custom folder has no saves")?;
-        saves::keep(&s.save_store(), &s.titles(&b), &format!("Before importing saves from {}", a.name), true)?;
+        ensure!(!a.running && !b.running, "请先关闭游戏。");
+        let src = s.save_home(&a).context("这个运行器没有存档")?;
+        let dst = s.save_home(&b).context("自定义文件夹没有存档")?;
+        saves::keep(&s.save_store(), &s.titles(&b), &format!("从 {} 导入存档之前", a.name), true)?;
         fs::create_dir_all(&dst)?;
         saves::import(&src, &dst)?;
-        say(&s.data, &format!("Imported saves from {} into {}", a.name, b.name));
+        say(&s.data, &format!("已把 {} 的存档导入到 {}", a.name, b.name));
         Ok(())
     })
     .await
@@ -1368,14 +1368,14 @@ fn mod_sets(s: Tauri<App>) -> Res<ModSets> {
 /// `save`, `use` or `delete` the named set; `off` turns everything off and `back` undoes that.
 #[tauri::command]
 async fn set_action(app: AppHandle, action: String, name: String) -> Res<()> {
-    work(app, "Changing mod sets", move |s| {
+    work(app, "更改模组组合", move |s| {
         let mut all: Sets = fsx::read_json(&s.sets_file())?;
         let records = s.library.load()?;
         match action.as_str() {
             "save" => {
                 let name = name.trim().to_string();
-                ensure!(!name.is_empty() && name.chars().count() <= 40, "Give the set a name of up to 40 letters");
-                let r = s.runner()?.context("Set your Vodka folder first")?;
+                ensure!(!name.is_empty() && name.chars().count() <= 40, "请给组合起一个名字（最多 40 个字符）");
+                let r = s.runner()?.context("请先设置你的 Vodka 文件夹")?;
                 all.sets.insert(name, sets::now(&r, &records)?);
             }
             "delete" => {
@@ -1384,17 +1384,17 @@ async fn set_action(app: AppHandle, action: String, name: String) -> Res<()> {
             "use" | "off" | "back" => {
                 let r = s.idle_runner()?;
                 let want = match action.as_str() {
-                    "use" => all.sets.get(&name).cloned().context("This set no longer exists")?,
-                    "back" => all.before.clone().context("All mods are already back")?,
+                    "use" => all.sets.get(&name).cloned().context("这个组合已不存在")?,
+                    "back" => all.before.clone().context("所有模组都已恢复")?,
                     _ => Default::default(),
                 };
-                ensure!(sets::belongs(&r, &want), "That set was made for another runner. Switch to it first.");
-                s.keep_saves(&r, "Before switching mods");
+                ensure!(sets::belongs(&r, &want), "该组合是为另一个运行器创建的。请先切换到那个运行器。");
+                s.keep_saves(&r, "切换模组之前");
                 let present = sets::now(&r, &records)?;
                 if action == "off" {
                     // Written first: if Palm stops halfway, what was on is still known.
-                    ensure!(present != Default::default(), "No mod is on that can be switched off");
-                    ensure!(all.before.as_ref().is_none_or(|b| sets::belongs(&r, b)), "Mods on your other runner are still switched off. Turn them back on there first.");
+                    ensure!(present != Default::default(), "没有已启用的模组可供关闭");
+                    ensure!(all.before.as_ref().is_none_or(|b| sets::belongs(&r, b)), "你在另一个运行器上关闭的模组仍未恢复。请先在那里重新开启。");
                     all.before = Some(present);
                     fsx::write_json(&s.sets_file(), &all)?;
                     if let Err(e) = sets::apply(&r, &records, &want) {
@@ -1406,9 +1406,9 @@ async fn set_action(app: AppHandle, action: String, name: String) -> Res<()> {
                     sets::apply(&r, &records, &want)?;
                     all.before = None;
                 }
-                say(&s.data, &format!("Mod set: {action} {name}"));
+                say(&s.data, &format!("模组组合：{action} {name}"));
             }
-            _ => bail!("Unknown action"),
+            _ => bail!("未知操作"),
         }
         fsx::write_json(&s.sets_file(), &all)
     })
@@ -1463,10 +1463,10 @@ const OPTIONS_MOST: u64 = 512 << 10;
 
 impl App {
     fn option_file(&self, id: &str, path: &Path) -> Result<String> {
-        let rec = self.library.load()?.into_iter().find(|r| r.id == id).context("This mod is no longer installed")?;
-        ensure!(library::option_files(&rec).iter().any(|p| p == path), "That is not a settings file of this mod");
-        ensure!(fs::metadata(path)?.len() <= OPTIONS_MOST, "This file is too large to edit in Palm");
-        fs::read_to_string(path).context("Palm can only edit plain UTF-8 text")
+        let rec = self.library.load()?.into_iter().find(|r| r.id == id).context("该模组已不再安装")?;
+        ensure!(library::option_files(&rec).iter().any(|p| p == path), "这不是该模组的设置文件");
+        ensure!(fs::metadata(path)?.len() <= OPTIONS_MOST, "此文件太大，无法在 Palm 中编辑");
+        fs::read_to_string(path).context("Palm 只能编辑纯 UTF-8 文本")
     }
 }
 
@@ -1484,11 +1484,11 @@ fn options_read(s: Tauri<App>, id: String, path: PathBuf) -> Res<String> {
 /// `was` is the text the user started from, so a change the mod made meanwhile is not lost.
 #[tauri::command]
 async fn options_write(app: AppHandle, id: String, path: PathBuf, was: String, now: String) -> Res<()> {
-    work(app, "Saving mod settings", move |s| {
-        ensure!(s.option_file(&id, &path)? == was, "The file changed while you were editing. Close this and open it again.");
-        ensure!(now.len() as u64 <= OPTIONS_MOST, "This file is too large to edit in Palm");
+    work(app, "保存模组设置", move |s| {
+        ensure!(s.option_file(&id, &path)? == was, "文件在你编辑期间发生了变化。请关闭后重新打开。");
+        ensure!(now.len() as u64 <= OPTIONS_MOST, "此文件太大，无法在 Palm 中编辑");
         if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) && serde_json::from_str::<serde_json::Value>(&was).is_ok() {
-            serde_json::from_str::<serde_json::Value>(&now).context("This is no longer valid JSON, so it was not saved")?;
+            serde_json::from_str::<serde_json::Value>(&now).context("内容已不是合法的 JSON，因此未保存")?;
         }
         fsx::write_atomic(&path, now.as_bytes())
     })
@@ -1513,7 +1513,7 @@ fn backups(s: Tauri<App>) -> Vec<BackupSet> {
 #[tauri::command]
 async fn restore_backup(app: AppHandle, id: String) -> Res<()> {
     let tell = progress(&app);
-    work(app, "Restore", move |s| {
+    work(app, "恢复", move |s| {
         s.idle_runner()?;
         s.library.restore(&id, &tell)
     })
@@ -1522,7 +1522,7 @@ async fn restore_backup(app: AppHandle, id: String) -> Res<()> {
 
 #[tauri::command]
 async fn purge_backups(app: AppHandle, days: u32) -> Res<usize> {
-    work(app, "Deleting backups", move |s| s.library.purge(i64::from(days))).await
+    work(app, "删除备份", move |s| s.library.purge(i64::from(days))).await
 }
 
 #[tauri::command(async)]
@@ -1538,30 +1538,30 @@ fn diagnostics(s: Tauri<App>) -> String {
     use std::fmt::Write;
     let b = boot_now(&s);
     let mut o = format!("Palm {}\n", b.version);
-    let show = |p: &Option<PathBuf>| p.as_ref().map_or("not set".into(), |p| p.display().to_string());
+    let show = |p: &Option<PathBuf>| p.as_ref().map_or("未设置".into(), |p| p.display().to_string());
     let _ = writeln!(o, "Vodka: {} {}", show(&b.settings.runner_exe), b.runner_error.unwrap_or_default());
-    let _ = writeln!(o, "Extra mods folder: {}", show(&b.settings.mods_dir));
-    let _ = writeln!(o, "Game: {} build {} {}", show(&b.settings.game_dir), b.game_build.as_deref().unwrap_or("unknown"), b.game_error.unwrap_or_default());
+    let _ = writeln!(o, "额外模组文件夹：{}", show(&b.settings.mods_dir));
+    let _ = writeln!(o, "游戏：{} 版本 {} {}", show(&b.settings.game_dir), b.game_build.as_deref().unwrap_or("未知"), b.game_error.unwrap_or_default());
     if let Some(r) = &b.runner {
-        let _ = writeln!(o, "Vodka version: {}, running: {}, native mods off: {}", r.version.as_deref().unwrap_or("unknown"), r.running, r.native_disabled.is_some());
+        let _ = writeln!(o, "Vodka 版本：{}，运行中：{}，原生模组已关闭：{}", r.version.as_deref().unwrap_or("未知"), r.running, r.native_disabled.is_some());
         match &r.vise {
             Some(v) => {
-                let _ = writeln!(o, "VISE: {} enabled: {}", v.version.as_deref().unwrap_or("unknown version"), v.enabled);
+                let _ = writeln!(o, "VISE：{} 已启用：{}", v.version.as_deref().unwrap_or("未知版本"), v.enabled);
             }
-            None => o.push_str("VISE: not installed\n"),
+            None => o.push_str("VISE：未安装\n"),
         }
         for f in runner::scan(r) {
-            let _ = writeln!(o, "  {:?} {} {}", f.slot, f.name, if f.enabled { "on" } else { "off" });
+            let _ = writeln!(o, "  {:?} {} {}", f.slot, f.name, if f.enabled { "开" } else { "关" });
         }
     }
     match s.library.load() {
         Ok(rs) => {
             for r in rs {
-                let _ = writeln!(o, "Installed: {} {} {:?}", r.info.name, r.version.as_deref().unwrap_or(""), r.state());
+                let _ = writeln!(o, "已安装：{} {} {:?}", r.info.name, r.version.as_deref().unwrap_or(""), r.state());
             }
         }
         Err(e) => {
-            let _ = writeln!(o, "Installed list: {e:#}");
+            let _ = writeln!(o, "已安装列表：{e:#}");
         }
     }
     let home = std::env::var("USERPROFILE").unwrap_or_default();
@@ -1582,9 +1582,9 @@ fn is_installed() -> bool {
 #[tauri::command]
 async fn app_update(app: AppHandle) -> Res<Option<String>> {
     if !is_installed() {
-        return Err("This copy of Palm was not installed, so it cannot update itself. Run the installer once.".into());
+        return Err("这份 Palm 不是通过安装程序安装的，因此无法自我更新。请运行一次安装程序。".into());
     }
-    let found = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| format!("Could not check for a new version: {e}"))?;
+    let found = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| format!("无法检查新版本：{e}"))?;
     Ok(found.map(|u| u.version))
 }
 
@@ -1592,11 +1592,11 @@ async fn app_update(app: AppHandle) -> Res<Option<String>> {
 /// closes Palm and starts it again. Never begins while mod files are being changed.
 #[tauri::command]
 async fn app_update_install(app: AppHandle) -> Res<()> {
-    let fail = |e: tauri_plugin_updater::Error| format!("The update failed: {e}");
+    let fail = |e: tauri_plugin_updater::Error| format!("更新失败：{e}");
     let Some(update) = app.updater().map_err(fail)?.check().await.map_err(fail)? else { return Ok(()) };
     let bytes = update.download(|_, _| {}, || {}).await.map_err(fail)?;
-    work(app, "Updating Palm", move |s| {
-        say(&s.data, &format!("Updating Palm to {}", update.version));
+    work(app, "更新 Palm", move |s| {
+        say(&s.data, &format!("正在将 Palm 更新到 {}", update.version));
         update.install(bytes).map_err(Into::into)
     })
     .await
@@ -1604,9 +1604,9 @@ async fn app_update_install(app: AppHandle) -> Res<()> {
 
 #[tauri::command(async)]
 fn open_url(url: String) -> Res<()> {
-    let u = reqwest::Url::parse(&url).map_err(|_| "Not a web address")?;
+    let u = reqwest::Url::parse(&url).map_err(|_| "不是有效的网址")?;
     if u.scheme() != "https" {
-        return Err("Palm only opens secure web links.".into());
+        return Err("Palm 只打开安全的网页链接（https）。".into());
     }
     std::process::Command::new("rundll32.exe").arg("url.dll,FileProtocolHandler").arg(u.as_str()).spawn().map_err(|e| e.to_string())?;
     Ok(())
@@ -1623,7 +1623,7 @@ fn reveal(path: PathBuf) -> Res<()> {
         // Explorer reads its own command line and wants the quotes exactly here.
         cmd.raw_arg(format!("/select,\"{}\"", path.display()));
     } else {
-        return Err(format!("{} is no longer there", path.display()));
+        return Err(format!("{} 已不存在", path.display()));
     }
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
@@ -1631,14 +1631,14 @@ fn reveal(path: PathBuf) -> Res<()> {
 /// Thumbnails go through the same cache as everything else. Only plain pictures pass.
 async fn thumb(net: &Net, url: &str) -> Result<(Vec<u8>, &'static str)> {
     let u = reqwest::Url::parse(url)?;
-    ensure!(u.scheme() == "https" && u.host_str().is_some_and(|h| IMAGE_HOSTS.contains(&h)), "Host not allowed");
+    ensure!(u.scheme() == "https" && u.host_str().is_some_and(|h| IMAGE_HOSTS.contains(&h)), "不允许的主机");
     let b = net.get(u.as_str(), 7 * 86_400, 12 << 20, false).await?.bytes;
-    let kind = match b.get(..12).context("Empty picture")? {
+    let kind = match b.get(..12).context("空图片")? {
         [0x89, b'P', b'N', b'G', ..] => "image/png",
         [0xFF, 0xD8, ..] => "image/jpeg",
         [b'G', b'I', b'F', ..] => "image/gif",
         [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P'] => "image/webp",
-        _ => return Err(anyhow!("Not a picture")),
+        _ => return Err(anyhow!("不是有效的图片")),
     };
     Ok((b, kind))
 }
@@ -1654,7 +1654,7 @@ fn setup(app: &AppHandle) -> Result<()> {
     let mut notes = vec![];
     let mut settings: Settings = fsx::read_json(&data.join("settings.json")).unwrap_or_else(|e| {
         let _ = fs::rename(data.join("settings.json"), data.join("settings.damaged.json"));
-        notes.push(format!("Your settings file was damaged and has been reset. The old one is kept as settings.damaged.json. ({e:#})"));
+        notes.push(format!("你的设置文件已损坏并被重置。旧文件保留为 settings.damaged.json。（{e:#}）"));
         Settings::default()
     });
     if settings.download_dir.as_os_str().is_empty() {
@@ -1667,14 +1667,14 @@ fn setup(app: &AppHandle) -> Result<()> {
     }
     let library = Library::new(&data);
     match library.recover() {
-        Ok(Some(what)) => notes.push(format!("\"{what}\" was interrupted last time. Palm put every file back as it was.")),
+        Ok(Some(what)) => notes.push(format!("「{what}」上次被中断。Palm 已将所有文件恢复原状。")),
         Ok(None) => {}
-        Err(e) => notes.push(format!("An interrupted change could not be undone yet: {e:#}. Close the game and restart Palm.")),
+        Err(e) => notes.push(format!("被中断的更改还无法撤销：{e:#}。请关闭游戏并重新启动 Palm。")),
     }
     if settings.backup_days > 0
         && let Err(e) = library.purge(i64::from(settings.backup_days))
     {
-        say(&data, &format!("Deleting old backups failed: {e:#}"));
+        say(&data, &format!("删除旧备份失败：{e:#}"));
     }
     for n in &notes {
         say(&data, n);
@@ -1686,14 +1686,14 @@ fn setup(app: &AppHandle) -> Result<()> {
     });
     let list = data.join("downloads.json");
     let downloads = Downloads::new(list.clone(), net.clone(), notify).or_else(|e| {
-        say(&data, &format!("Download list reset: {e:#}"));
+        say(&data, &format!("下载列表已重置：{e:#}"));
         let _ = fs::rename(&list, data.join("downloads.damaged.json"));
         let out = app.clone();
         Downloads::new(list, net.clone(), Box::new(move |i: &[Item]| {
             let _ = out.emit("downloads", i);
         }))
     })?;
-    say(&data, concat!("Palm ", env!("CARGO_PKG_VERSION"), " started"));
+    say(&data, concat!("Palm ", env!("CARGO_PKG_VERSION"), " 已启动"));
     app.manage(App {
         net,
         downloads,
@@ -1730,7 +1730,7 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 let got = match url {
                     Some(u) => thumb(&app.state::<App>().net, &u).await,
-                    None => Err(anyhow!("No address")),
+                    None => Err(anyhow!("没有地址")),
                 };
                 let r = tauri::http::Response::builder();
                 let r = match got {
@@ -1750,7 +1750,7 @@ pub fn run() {
             options_list, options_read, options_write, browser_files, palm_notes, notes_seen, add_target, forget_target, copy_preview, copy_mods, copy_undo, runner_saves, saves_missing_mods, import_saves
         ])
         .run(tauri::generate_context!())
-        .expect("Palm could not start");
+        .expect("Palm 无法启动");
 }
 
 #[cfg(test)]

@@ -14,29 +14,29 @@ export type Store = {
   installed: Installed[];
   updates: Updates | null;
   checkUpdates: () => Promise<void>;
-  /** Read the disk again: installed mods, runner state, files. */
+  /** 重新读取磁盘：已安装的模组、运行器状态、文件。 */
   reload: () => Promise<void>;
-  /** Grows by one on every reload, for pages that load their own data. */
+  /** 每次重新加载时加一，供自行加载数据的页面使用。 */
   tick: number;
-  /** A newer Palm version that can be installed now. */
+  /** 可以立即安装的较新 Palm 版本。 */
   setPalmUpdate: (v: string | null) => void;
   items: Item[];
   page: Page;
-  /** Open a page, on one of its tabs when named. */
+  /** 打开某个页面；指定标签页时直接定位到它。 */
   go: (p: Page, view?: string) => void;
-  /** The tab last used on each page. */
+  /** 每个页面上次使用的标签页。 */
   views: Partial<Record<Page, string>>;
   setView: (p: Page, view: string) => void;
-  /** Start the game, open the launcher, or ask for one when none is known. */
+  /** 启动游戏、打开启动器，或在未设置时让用户选择。 */
   playGame: () => void;
-  /** Show and install mods for another runner set up before, such as Shadder. */
+  /** 显示并安装之前设置过的另一个运行器（例如 Shadder）的模组。 */
   useRunner: (exe: string) => Promise<void>;
   starting: boolean;
   openMod: (uid: string) => void;
   jobs: Record<string, Job>;
   install: (t: Target) => void;
   toast: (text: string, bad?: boolean) => void;
-  /** Run something, showing any failure. Returns whether it worked. */
+  /** 执行某个操作并显示任何失败。返回是否成功。 */
   attempt: (f: () => Promise<unknown>, done?: string) => Promise<boolean>;
 };
 
@@ -75,7 +75,7 @@ export function Switch({ on, label, onChange, disabled }: { on: boolean; label: 
   );
 }
 
-/** The one tab bar used on every page. A count of zero is not shown. */
+/** 所有页面共用的标签栏。数量为零时不显示。 */
 export function Tabs({ label, value, onChange, items }: { label: string; value: string; onChange: (id: string) => void; items: [id: string, name: string, count?: number][] }) {
   return (
     <div className="tabs" role="group" aria-label={label}>
@@ -90,18 +90,18 @@ export function Tabs({ label, value, onChange, items }: { label: string; value: 
 }
 
 export const playLabel = (b: Boot) =>
-  b.runner?.running ? "Playing" : !b.launcher ? "Choose your launcher" : b.launcher.direct ? "Play" : `Open ${b.launcher.name}`;
+  b.runner?.running ? "游戏运行中" : !b.launcher ? "选择启动器" : b.launcher.direct ? "开始游戏" : `打开 ${b.launcher.name}`;
 
 const PHASE: Record<Job["phase"], string> = {
-  start: "Starting",
-  download: "Downloading",
-  verify: "Verifying",
-  ask: "Waiting for you",
-  install: "Installing",
-  done: "Installed",
+  start: "准备中",
+  download: "下载中",
+  verify: "校验中",
+  ask: "等待你确认",
+  install: "安装中",
+  done: "已安装",
 };
 
-/** Install, then its own progress bar, then a tick. */
+/** 安装按钮；进行中显示自己的进度条，完成后显示对勾。 */
 export function Get({ mod, big }: { mod: Pick<ModInfo, "uid" | "name">; big?: boolean }) {
   const s = useStore();
   const job = s.jobs[mod.uid];
@@ -122,27 +122,27 @@ export function Get({ mod, big }: { mod: Pick<ModInfo, "uid" | "name">; big?: bo
   if (here && !update)
     return (
       <span className={`${cls} have`}>
-        <Check size={15} /> Installed
+        <Check size={15} /> 已安装
       </span>
     );
   return (
     <button
       type="button"
       className={cls}
-      aria-label={`${update ? "Update" : "Install"} ${mod.name}`}
+      aria-label={`${update ? "更新" : "安装"} ${mod.name}`}
       onClick={() => {
         if (s.boot.runner) return s.install({ key: mod.uid, name: mod.name });
-        s.toast("Set your Vodka folder first, so Palm knows where to install mods.", true);
+        s.toast("请先设置你的 Vodka 文件夹，这样 Palm 才知道把模组装到哪里。", true);
         s.go("settings", "folders");
       }}
     >
       <Download size={big ? 18 : 15} />
-      {update ? "Update" : "Install"}
+      {update ? "更新" : "安装"}
     </button>
   );
 }
 
-/** The author's own picture. Without one, a plain panel that does not pretend to be one. */
+/** 作者自己的图片。没有图片时显示一块普通面板，绝不假装有图。 */
 export function Art({ mod, big }: { mod: Pick<ModInfo, "image" | "name">; big?: boolean }) {
   const [state, setState] = useState<"" | "fill" | "fit" | "bad">("");
   useEffect(() => setState(""), [mod.image]);
@@ -152,7 +152,7 @@ export function Art({ mod, big }: { mod: Pick<ModInfo, "image" | "name">; big?: 
       {none ? (
         <span>
           <Palmtree size={big ? 46 : 30} strokeWidth={1.3} aria-hidden />
-          <small>No preview from the author</small>
+          <small>作者未提供预览图</small>
         </span>
       ) : (
         <img
@@ -163,7 +163,7 @@ export function Art({ mod, big }: { mod: Pick<ModInfo, "image" | "name">; big?: 
           onError={() => setState("bad")}
           onLoad={(e) => {
             const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-            // Logos and long banners are shown whole instead of being cropped.
+            // 标志和长横幅整张显示，不做裁剪。
             setState(w < 480 || w / h < 1.2 || w / h > 2.6 ? "fit" : "fill");
           }}
         />
@@ -172,15 +172,15 @@ export function Art({ mod, big }: { mod: Pick<ModInfo, "image" | "name">; big?: 
   );
 }
 
-export const Category = ({ id }: { id: string }) => <span className={`cat c-${id}`}>{CATEGORIES[id] ?? "Other"}</span>;
+export const Category = ({ id }: { id: string }) => <span className={`cat c-${id}`}>{CATEGORIES[id] ?? "其他"}</span>;
 
 const WORD_LABEL: Record<Word["kind"], string> = {
-  works: "Works on Vodka",
-  mixed: "Mixed on Vodka",
-  broken: "Broken on Vodka",
-  early: "Few Vodka tests",
-  author: "Author tested",
-  none: "Not tested on Vodka",
+  works: "Vodka 可用",
+  mixed: "Vodka 表现不一",
+  broken: "Vodka 不可用",
+  early: "Vodka 测试较少",
+  author: "作者自测",
+  none: "未在 Vodka 测试",
 };
 
 export function VodkaTag({ word }: { word: Word }) {
@@ -193,34 +193,34 @@ export function VodkaTag({ word }: { word: Word }) {
 }
 
 const LEVEL = {
-  block: { icon: Ban, name: "Conflict" },
-  warn: { icon: TriangleAlert, name: "Possible problem" },
-  unknown: { icon: CircleHelp, name: "Not known" },
-  pass: { icon: Check, name: "Checked" },
+  block: { icon: Ban, name: "冲突" },
+  warn: { icon: TriangleAlert, name: "可能有问题" },
+  unknown: { icon: CircleHelp, name: "未知" },
+  pass: { icon: Check, name: "已检查" },
 } as const;
 
 const BASIS = {
-  checked: "Checked on this PC",
-  testers: "Reported by testers",
-  author: "Stated by the author",
-  none: "No information",
+  checked: "已在本机检查",
+  testers: "测试者反馈",
+  author: "作者声明",
+  none: "无信息",
 } as const;
 
-/** Finding nothing wrong is not the same as working, so only testers' word turns this green. */
+/** 没发现问题不等于能正常工作，所以只有测试者的反馈才会让它变绿。 */
 const proven = (r: Report) => r.findings.some((f) => f.level === "pass" && f.basis === "testers");
 
 export const verdictText = (r: Report) =>
   r.verdict === "red"
-    ? "Conflict found"
+    ? "发现冲突"
     : r.verdict === "yellow"
-      ? "Potential issues"
+      ? "存在潜在问题"
       : proven(r)
-        ? "Works for testers, no known conflicts"
-        : "No conflicts found, but not proven on Vodka";
+        ? "测试者可用，无已知冲突"
+        : "未发现冲突，但尚未在 Vodka 验证";
 
 export const verdictLook = (r: Report) => (r.verdict === "red" ? "bad" : r.verdict === "yellow" ? "warn" : proven(r) ? "ok" : "unsure");
 
-/** Installed mods that were last known to work with another game version. */
+/** 上次已知可用的游戏版本与当前不同的已安装模组。 */
 export const gameMoved = (i: Installed) => i.health.findings.some((f) => f.fix === "seen");
 export function Findings({ list }: { list: Finding[] }) {
   return (
@@ -233,11 +233,11 @@ export function Findings({ list }: { list: Finding[] }) {
             <div>
               <b>{f.title}</b>
               <p>{f.detail}</p>
-              {f.mods.length > 0 && <p>Mods: {f.mods.join(", ")}</p>}
+              {f.mods.length > 0 && <p>涉及模组：{f.mods.join("、")}</p>}
               {f.files.length > 0 && (
                 <details open={f.files.length <= 3}>
                   <summary>
-                    {f.files.length} {f.files.length === 1 ? "file" : "files"}
+                    {f.files.length} 个文件
                   </summary>
                   <ul className="paths">
                     {f.files.map((p) => (
@@ -248,12 +248,12 @@ export function Findings({ list }: { list: Finding[] }) {
               )}
               {f.risk && (
                 <p>
-                  <em>What could happen:</em> {f.risk}
+                  <em>可能后果：</em> {f.risk}
                 </p>
               )}
               {f.advice && (
                 <p>
-                  <em>What to do:</em> {f.advice}
+                  <em>建议操作：</em> {f.advice}
                 </p>
               )}
               <small>{BASIS[f.basis]}</small>
@@ -265,17 +265,17 @@ export function Findings({ list }: { list: Finding[] }) {
   );
 }
 
-/** The browser's own modal dialog: it keeps focus inside and closes on Escape. */
+/** 浏览器原生的模态对话框：焦点保持在对话框内，按 Esc 关闭。 */
 export function Modal({ title, onClose, locked, wide, glass, children, foot }: { title: string; onClose: () => void; locked?: boolean; wide?: boolean; glass?: boolean; children: ReactNode; foot?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
-    // The field to type in, or the dialog itself; otherwise the close button starts out highlighted.
+    // 优先聚焦需要输入的字段或对话框本身，否则关闭按钮会最先高亮。
     (d.querySelector<HTMLElement>("[data-focus]") ?? d).focus();
     return () => d.close();
   }, []);
-  // Fade out first, unless motion is off.
+  // 先淡出，除非关闭了动效。
   const shut = () => {
     const d = ref.current!;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.still === "true") return onClose();
@@ -295,7 +295,7 @@ export function Modal({ title, onClose, locked, wide, glass, children, foot }: {
     >
       <header>
         <h2>{title}</h2>
-        <button type="button" className="icon" aria-label="Close" onClick={shut} disabled={locked}>
+        <button type="button" className="icon" aria-label="关闭" onClick={shut} disabled={locked}>
           <X size={18} />
         </button>
       </header>
@@ -328,12 +328,12 @@ export function Empty({ title, text, children }: { title: string; text: string; 
   );
 }
 
-/** Save a mod for later. */
+/** 收藏一个模组，稍后再看。 */
 export function Fav({ mod }: { mod: Pick<ModInfo, "uid" | "name"> }) {
   const s = useStore();
   const { settings } = s.boot;
   const on = settings.favourites.includes(mod.uid);
-  const label = on ? `Remove ${mod.name} from saved` : `Save ${mod.name} for later`;
+  const label = on ? `取消收藏 ${mod.name}` : `收藏 ${mod.name}，稍后再看`;
   return (
     <button
       type="button"
@@ -357,7 +357,7 @@ export function Fav({ mod }: { mod: Pick<ModInfo, "uid" | "name"> }) {
   );
 }
 
-/** First listed within the last week. */
+/** 最近一周内上架的视为新模组。 */
 export const isNew = (m: Listed) => !!m.listed && Date.now() - Date.parse(m.listed) < 7 * 86400_000;
 
 export function ModCard({ mod }: { mod: Listed }) {
@@ -365,7 +365,7 @@ export function ModCard({ mod }: { mod: Listed }) {
   return (
     <article className="card">
       <Art mod={mod} />
-      {isNew(mod) && <span className="new">New</span>}
+      {isNew(mod) && <span className="new">新</span>}
       <Fav mod={mod} />
       <div className="info">
         <Category id={mod.category} />

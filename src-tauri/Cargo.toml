@@ -2,7 +2,7 @@
 name = "palm"
 version = "0.7.6"
 edition = "2024"
-description = "Mod manager for GTA VI on PC runners"
+description = "适用于 PC 运行器的 GTA VI 模组管理器"
 
 [lib]
 name = "palm_lib"

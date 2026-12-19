@@ -58,7 +58,7 @@ impl Net {
     pub fn waiting(&self, host: &str) -> Option<String> {
         let until = *self.wait.lock().unwrap().get(host)?;
         let left = until.checked_sub(unix()).filter(|s| *s > 0)?;
-        Some(format!("{host} limits how often it can be asked. Try again in {} min.", left.div_ceil(60)))
+        Some(format!("{host} 限制了请求频率。请在 {} 分钟后重试。", left.div_ceil(60)))
     }
 
     /// Note a rate-limit answer. Returns true when the response was one.
@@ -97,7 +97,7 @@ impl Net {
             Ok(None) => {
                 let at = unix();
                 fsx::write_json(&meta_path, &Meta { at, ..meta })?;
-                Ok(Body { bytes: cached.context("Cache is missing")?, fetched_at: at, stale: None })
+                Ok(Body { bytes: cached.context("缓存缺失")?, fetched_at: at, stale: None })
             }
             Err(e) => match cached {
                 Some(bytes) => Ok(Body { bytes, fetched_at: meta.at, stale: Some(format!("{e:#}")) }),
@@ -118,12 +118,12 @@ impl Net {
         }
         let resp = req.send().await.map_err(|e| friendly(&host, &e))?;
         if self.limited(&resp) {
-            bail!(self.waiting(&host).unwrap_or_else(|| format!("{host} limits how often it can be asked.")));
+            bail!(self.waiting(&host).unwrap_or_else(|| format!("{host} 限制了请求频率。")));
         }
         match resp.status().as_u16() {
             304 => return Ok(None),
-            404 => bail!("{host} has no such page (404)"),
-            s if s >= 400 => bail!("{host} answered with error {s}"),
+            404 => bail!("{host} 上没有此页面（404）"),
+            s if s >= 400 => bail!("{host} 返回了错误 {s}"),
             _ => {}
         }
         let etag = resp.headers().get("etag").and_then(|v| v.to_str().ok()).map(str::to_owned);
@@ -131,14 +131,14 @@ impl Net {
         let mut stream = resp.bytes_stream();
         while let Some(part) = stream.next().await {
             bytes.extend_from_slice(&part.map_err(|e| friendly(&host, &e))?);
-            ensure!(bytes.len() <= max, "{host} sent more data than expected");
+            ensure!(bytes.len() <= max, "{host} 发送的数据超出了预期");
         }
         Ok(Some((bytes, etag)))
     }
 
     pub async fn json<T: serde::de::DeserializeOwned>(&self, url: &str, ttl: u64, fresh: bool) -> Result<(T, Body)> {
         let body = self.get(url, ttl, 32 << 20, fresh).await?;
-        let value = serde_json::from_slice(&body.bytes).with_context(|| format!("Unexpected answer from {url}"))?;
+        let value = serde_json::from_slice(&body.bytes).with_context(|| format!("来自 {url} 的响应异常"))?;
         Ok((value, body))
     }
 
@@ -152,10 +152,10 @@ impl Net {
 
 pub fn friendly(host: &str, e: &reqwest::Error) -> anyhow::Error {
     if e.is_timeout() {
-        anyhow!("{host} took too long to answer")
+        anyhow!("{host} 响应超时")
     } else if e.is_connect() {
-        anyhow!("Could not reach {host}. Check your internet connection.")
+        anyhow!("无法连接到 {host}。请检查网络连接。")
     } else {
-        anyhow!("Connection to {host} failed: {}", e.to_string().split(" for url").next().unwrap_or_default())
+        anyhow!("连接 {host} 失败：{}", e.to_string().split(" for url").next().unwrap_or_default())
     }
 }

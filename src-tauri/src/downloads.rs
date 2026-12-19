@@ -96,7 +96,7 @@ impl Downloads {
             }
             if i.state == State::Done && !i.path.exists() {
                 i.state = State::Failed;
-                i.error = Some("The downloaded file was moved or deleted".into());
+                i.error = Some("已下载的文件被移动或删除了".into());
                 i.received = 0;
             }
         }
@@ -107,7 +107,7 @@ impl Downloads {
         self.items.lock().unwrap().clone()
     }
     pub fn get(&self, id: &str) -> Result<Item> {
-        self.list().into_iter().find(|i| i.id == id).context("This download is no longer in the list")
+        self.list().into_iter().find(|i| i.id == id).context("此下载已不在列表中")
     }
 
     fn edit(&self, id: &str, save: bool, f: impl FnOnce(&mut Item)) {
@@ -127,9 +127,9 @@ impl Downloads {
 
     #[allow(clippy::too_many_arguments)]
     pub fn add(self: &Arc<Self>, dir: &Path, info: ModInfo, version: Option<String>, file: String, url: String, size: u64, sha256: Option<String>) -> Result<String> {
-        ensure!(fsx::safe_name(&file), "The file has an unsafe name: {file}");
-        ensure!(url.starts_with("https://"), "Only secure downloads are allowed");
-        std::fs::create_dir_all(dir).with_context(|| format!("Cannot use the download folder {}", dir.display()))?;
+        ensure!(fsx::safe_name(&file), "文件名不安全：{file}");
+        ensure!(url.starts_with("https://"), "只允许使用安全（HTTPS）下载");
+        std::fs::create_dir_all(dir).with_context(|| format!("无法使用下载文件夹 {}", dir.display()))?;
         if let Some(i) = self.list().into_iter().find(|i| i.url == url && i.sha256 == sha256) {
             match i.state {
                 State::Failed | State::Paused => self.start(&i.id),
@@ -255,14 +255,14 @@ impl Downloads {
             () = stopped(signal) => return Ok(End::Stopped(signal.load(Ordering::SeqCst))),
         };
         if self.net.limited(&resp) {
-            bail!("{host} is limiting downloads right now. Try again later.");
+            bail!("{host} 当前正在限制下载。请稍后再试。");
         }
         if resp.status().is_server_error() {
-            bail!(Lost(format!("{host} answered with error {}", resp.status().as_u16())));
+            bail!(Lost(format!("{host} 返回了错误 {}", resp.status().as_u16())));
         }
-        ensure!(resp.status().is_success(), "{host} answered with error {}", resp.status().as_u16());
+        ensure!(resp.status().is_success(), "{host} 返回了错误 {}", resp.status().as_u16());
         let page = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).is_some_and(|t| t.starts_with("text/html"));
-        ensure!(!page, "{host} sent a web page instead of the file. Open the mod's page and download it there.");
+        ensure!(!page, "{host} 返回的是网页而不是文件。请打开该模组的页面并在那里下载。");
         let resuming = resp.status().as_u16() == 206;
         if !resuming {
             have = 0;
@@ -284,7 +284,7 @@ impl Downloads {
             .truncate(!resuming)
             .open(&tmp)
             .await
-            .with_context(|| format!("Cannot write to {}", tmp.display()))?;
+            .with_context(|| format!("无法写入 {}", tmp.display()))?;
         let mut stream = resp.bytes_stream();
         let (mut tick, mut mark) = (Instant::now(), have);
         loop {
@@ -303,7 +303,7 @@ impl Downloads {
                     bail!(Lost(friendly(&host, &e).to_string()));
                 }
             };
-            file.write_all(&chunk).await.context("Cannot write the download. Is the disk full?")?;
+            file.write_all(&chunk).await.context("无法写入下载内容。磁盘是否已满？")?;
             have += chunk.len() as u64;
             let dt = tick.elapsed();
             if dt >= Duration::from_millis(300) {
@@ -318,7 +318,7 @@ impl Downloads {
         file.sync_all().await?;
         drop(file);
         if total > 0 && have != total {
-            bail!(Lost(format!("The download ended early ({have} of {total} bytes). Retry to continue.")));
+            bail!(Lost(format!("下载提前结束（已下载 {have} 字节，共 {total} 字节）。重试即可继续。")));
         }
         if let Some(want) = &item.sha256 {
             let t = tmp.clone();
@@ -326,10 +326,10 @@ impl Downloads {
             if !got.eq_ignore_ascii_case(want) {
                 let _ = std::fs::remove_file(&tmp);
                 self.edit(id, false, |i| i.received = 0);
-                bail!("The file does not match its published SHA-256, so Palm deleted it. Retry, or tell the author if it keeps happening.");
+                bail!("文件与公布的 SHA-256 不匹配，因此 Palm 已将其删除。请重试；如果反复出现，请联系模组作者。");
             }
         }
-        std::fs::rename(&tmp, &item.path).with_context(|| format!("Saving {}", item.path.display()))?;
+        std::fs::rename(&tmp, &item.path).with_context(|| format!("正在保存 {}", item.path.display()))?;
         self.edit(id, false, |i| {
             i.received = have;
             i.size = have;

@@ -23,16 +23,16 @@ function Pick({ title, text, value, found, searched, onPick, onBrowse }: {
           <span>
             <b className="path">{c.path}</b>
             <small>
-              Found through {c.foundBy}
-              {c.version ? `, version ${c.version}` : ""}
+              找到方式：{c.foundBy}
+              {c.version ? `，版本 ${c.version}` : ""}
             </small>
           </span>
         </label>
       ))}
       {value && !found.some((c) => c.path === value) && <p className="path">{value}</p>}
-      {searched && !found.length && !value && <p className="soft">Nothing found. Choose it yourself.</p>}
+      {searched && !found.length && !value && <p className="soft">没有找到。请自行选择。</p>}
       <Button icon={<FolderOpen size={16} />} onClick={onBrowse}>
-        Browse
+        浏览
       </Button>
     </section>
   );
@@ -67,19 +67,19 @@ export function Setup() {
     <div className="setup">
       <div className="intro">
         <img src={logo} alt="" width={92} height={92} />
-        <h1>Welcome to Palm</h1>
+        <h1>欢迎使用 Palm</h1>
         <p>
-          Palm doesn't include or download GTA VI. Supply your own game files, then set your folders so Palm knows where to
-          install mods.
+          Palm 不包含也不下载 GTA VI。请自备游戏文件，然后设置好文件夹，让 Palm 知道把模组
+          安装到哪里。
         </p>
         <Button icon={<FolderSearch size={16} />} busy={busy} onClick={search}>
-          {busy ? "Searching your drives" : "Find my folders"}
+          {busy ? "正在搜索磁盘…" : "帮我查找文件夹"}
         </Button>
       </div>
       <div className="steps">
         <Pick
-          title="Runner"
-          text="Mods are installed here. Choose vodka.exe, or Shadder's engine\shadder-v10-engine.exe. You can add the other one later in Settings."
+          title="运行器"
+          text="模组会安装到这里。请选择 vodka.exe，或 Shadder 的 engine\shadder-v10-engine.exe。另一个可以稍后在「设置」中添加。"
           value={runner}
           searched={!!found}
           found={found?.runners ?? []}
@@ -87,18 +87,18 @@ export function Setup() {
           onBrowse={() => void pickRunner().then((p) => p && setRunner(p))}
         />
         <Pick
-          title="Game folder"
-          text="Shows Palm your game version. Changed only when you let a mod replace game files."
+          title="游戏文件夹"
+          text="让 Palm 知道你的游戏版本。只有当你允许模组替换游戏文件时才会用到。"
           value={game}
           searched={!!found}
           found={found?.games ?? []}
           onPick={setGame}
-          onBrowse={() => void pickFolder("Choose your GTA VI folder").then((p) => p && setGame(p))}
+          onBrowse={() => void pickFolder("选择你的 GTA VI 文件夹").then((p) => p && setGame(p))}
         />
         <div className="row end">
-          {!runner && <span className="soft">You can browse mods without a Vodka folder, but not install them.</span>}
+          {!runner && <span className="soft">没有设置 Vodka 文件夹时仍可浏览模组，但无法安装。</span>}
           <Button kind="main" onClick={finish}>
-            {runner ? "Start using Palm" : "Skip for now"}
+            {runner ? "开始使用 Palm" : "暂时跳过"}
           </Button>
         </div>
       </div>

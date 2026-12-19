@@ -139,21 +139,21 @@ fn shadder_data(dir: &Path) -> Option<PathBuf> {
 }
 
 pub fn validate_exe(exe: &Path) -> Result<PathBuf> {
-    ensure!(exe.is_absolute(), "Choose a full path to vodka.exe");
+    ensure!(exe.is_absolute(), "请选择 vodka.exe 的完整路径");
     let name = exe.file_name().and_then(|n| n.to_str()).unwrap_or_default();
     ensure!(
         !name.to_ascii_lowercase().starts_with("shadder") || is_runner_name(name),
-        "That is Shadder's launcher. Choose engine\\shadder-v10-engine.exe in the same folder instead."
+        "那是 Shadder 的启动器。请改为选择同一文件夹中的 engine\\shadder-v10-engine.exe。"
     );
     ensure!(
         is_runner_name(name),
-        "{name} is not a supported runner. Choose vodka.exe itself, not its launcher or the game's own program."
+        "{name} 不是受支持的运行器。请选择 vodka.exe 本身，而不是它的启动器或游戏本体程序。"
     );
-    ensure!(exe.is_file(), "{} does not exist or cannot be opened", exe.display());
-    let dir = exe.parent().context("Runner has no folder")?;
+    ensure!(exe.is_file(), "{} 不存在或无法打开", exe.display());
+    let dir = exe.parent().context("运行器没有所在文件夹")?;
     ensure!(
         !dir.join(GAME_EXE).exists() || dir.join("SDL3.dll").exists(),
-        "This folder holds only the game. Choose the folder where Vodka is installed."
+        "这个文件夹里只有游戏本体。请选择安装 Vodka 的文件夹。"
     );
     Ok(dir.to_path_buf())
 }
@@ -166,10 +166,10 @@ pub fn game_build(dir: &Path) -> Option<String> {
 }
 
 pub fn validate_game(dir: &Path) -> Result<()> {
-    ensure!(dir.is_dir(), "{} does not exist or cannot be opened", dir.display());
+    ensure!(dir.is_dir(), "{} 不存在或无法打开", dir.display());
     ensure!(
         dir.join(GAME_EXE).is_file(),
-        "{GAME_EXE} is not in this folder. Choose the folder that holds it."
+        "这个文件夹中没有 {GAME_EXE}。请选择包含它的文件夹。"
     );
     Ok(())
 }
@@ -200,7 +200,7 @@ fn vise(dir: &Path, warnings: &mut Vec<String>) -> Option<Vise> {
         };
         match fsx::safe_rel(v.trim()) {
             Ok(rel) => *slot = rel,
-            Err(e) => warnings.push(format!("vise.ini: {e}")),
+            Err(e) => warnings.push(format!("vise.ini：{e}")),
         }
     }
     let plugin = |n: &str| dir.join(&plugins).join(n).is_file();
@@ -208,7 +208,7 @@ fn vise(dir: &Path, warnings: &mut Vec<String>) -> Option<Vise> {
     if let Some(b) = bundle["target_build"].as_str()
         && !dir.join("profiles").join(format!("{b}.json")).is_file()
     {
-        warnings.push(format!("VISE is missing profiles\\{b}.json, so VISE and its mods will not load. Update or reinstall VISE."));
+        warnings.push(format!("VISE 缺少 profiles\\{b}.json，导致 VISE 及其模组无法加载。请更新或重新安装 VISE。"));
     }
     Some(Vise {
         version: bundle["version"].as_str().map(str::to_owned),
@@ -246,15 +246,15 @@ pub fn same_path(a: &Path, b: &Path) -> bool {
 }
 
 /// The name a custom mod folder goes by, so it is never taken for an official runner.
-pub const CUSTOM: &str = "Custom folder";
+pub const CUSTOM: &str = "自定义文件夹";
 
 /// A folder the user chose to install mods into. It must exist and take new files.
 pub fn custom(dir: &Path) -> Result<Runner> {
-    ensure!(dir.is_absolute(), "Enter a full path, such as C:\\Games\\mods");
-    ensure!(dir.is_dir(), "{} does not exist or is not a folder", dir.display());
-    ensure!(!dir.join(GAME_EXE).exists(), "That is the game's own folder. Choose a separate mod folder.");
+    ensure!(dir.is_absolute(), "请输入完整路径，例如 C:\\Games\\mods");
+    ensure!(dir.is_dir(), "{} 不存在或不是文件夹", dir.display());
+    ensure!(!dir.join(GAME_EXE).exists(), "那是游戏本体的文件夹。请选择一个单独的模组文件夹。");
     let probe = dir.join(".palm-write-check");
-    fs::write(&probe, b"").with_context(|| format!("Palm cannot write to {}", dir.display()))?;
+    fs::write(&probe, b"").with_context(|| format!("Palm 无法写入 {}", dir.display()))?;
     let _ = fs::remove_file(&probe);
     let mut warnings = Vec::new();
     Ok(Runner {
@@ -302,7 +302,7 @@ pub fn inspect(exe: &Path, extra: Option<&Path>, launcher: Option<&LauncherConfi
         Some(chosen) => {
             if !native_dirs.iter().any(|d| same_path(d, chosen)) {
                 warnings.push(format!(
-                    "Vodka does not read {} yet. Set it as the extra mods folder in Vodka's launcher, or clear the separate mod folder in Palm's Settings.",
+                    "Vodka 目前还不会读取 {}。请在 Vodka 的启动器中把它设为额外的模组文件夹，或者在 Palm 的「设置」中清除单独的模组文件夹。",
                     chosen.display()
                 ));
             }
@@ -311,9 +311,9 @@ pub fn inspect(exe: &Path, extra: Option<&Path>, launcher: Option<&LauncherConfi
         None => default,
     };
     let native_disabled = if launcher.is_some_and(|l| l.native_disabled) {
-        Some("Native mods are switched off in Vodka's launcher.".to_string())
+        Some("Vodka 的启动器中已关闭原生模组。".to_string())
     } else if env::var("LARP_NO_MODS").is_ok_and(|v| v.trim() == "1") {
-        Some("LARP_NO_MODS=1 is set, so Vodka loads no native mods.".to_string())
+        Some("已设置 LARP_NO_MODS=1，因此 Vodka 不会加载任何原生模组。".to_string())
     } else {
         None
     };
@@ -389,11 +389,11 @@ pub fn scan(r: &Runner) -> Vec<FoundMod> {
 
 /// The path a loadable file moves to when switched on or off.
 pub fn toggled_path(path: &Path, slot: Slot, enable: bool) -> Result<PathBuf> {
-    let file = path.file_name().and_then(|n| n.to_str()).context("Unreadable file name")?;
+    let file = path.file_name().and_then(|n| n.to_str()).context("无法读取文件名")?;
     let (name, _) = active_name(file);
-    let parent = path.parent().context("No parent folder")?;
+    let parent = path.parent().context("没有上级文件夹")?;
     let in_parked = parent.file_name().is_some_and(|n| n.eq_ignore_ascii_case(".disabled"));
-    let home = if in_parked { parent.parent().context("No parent folder")? } else { parent };
+    let home = if in_parked { parent.parent().context("没有上级文件夹")? } else { parent };
     Ok(match (enable, slot) {
         (true, _) => home.join(name),
         (false, Slot::Native) => home.join(format!("{name}.disabled")),
@@ -407,8 +407,8 @@ pub fn toggle(path: &Path, slot: Slot, enable: bool) -> Result<PathBuf> {
     if to == path {
         return Ok(to);
     }
-    ensure!(!to.exists(), "{} already exists, so nothing was changed", to.display());
-    fs::create_dir_all(to.parent().context("No parent folder")?)?;
+    ensure!(!to.exists(), "{} 已存在，因此未做任何更改", to.display());
+    fs::create_dir_all(to.parent().context("没有上级文件夹")?)?;
     fsx::rename_new(path, &to)?;
     // Leave no empty `.disabled` folder behind; this fails harmlessly while others are parked.
     if let Some(parked) = path.parent().filter(|_| enable && slot != Slot::Native && path.parent() != to.parent()) {
@@ -419,16 +419,16 @@ pub fn toggle(path: &Path, slot: Slot, enable: bool) -> Result<PathBuf> {
 
 /// Switch VISE itself on or off, after confirming the proxy really is VISE's.
 pub fn toggle_vise(r: &Runner, enable: bool) -> Result<()> {
-    ensure!(r.vise.is_some(), "VISE is not installed");
+    ensure!(r.vise.is_some(), "VISE 未安装");
     let on = r.dir.join(PROXY);
     let offs: Vec<_> =
         ["off", "disabled"].iter().map(|s| r.dir.join(format!("{PROXY}.{s}"))).filter(|p| p.exists()).collect();
     ensure!(
         on.exists() as usize + offs.len() == 1,
-        "Expected exactly one xinput1_4.dll, on or off. Sort out the extra copies first."
+        "应当恰好有一个 xinput1_4.dll（启用或停用状态）。请先处理多余的副本。"
     );
     let from = if on.exists() { on.clone() } else { offs[0].clone() };
-    ensure!(is_vise_proxy(&from), "{} is not VISE's loader, so it was left alone", from.display());
+    ensure!(is_vise_proxy(&from), "{} 不是 VISE 的加载器，因此未做改动", from.display());
     let to = if enable { on } else { r.dir.join(format!("{PROXY}.off")) };
     if from != to { fsx::rename_new(&from, &to) } else { Ok(()) }
 }
@@ -572,9 +572,9 @@ pub mod tests {
         assert!(r.custom && !r.is_vodka);
         assert_eq!((r.name.as_str(), &r.native_dir, &r.dir), (CUSTOM, &dir, &dir));
         assert!(!dir.join(".palm-write-check").exists());
-        assert!(inspect(&t.path().join("missing"), None, None).unwrap_err().to_string().contains("does not exist"));
+        assert!(inspect(&t.path().join("missing"), None, None).unwrap_err().to_string().contains("不存在"));
         assert!(inspect(Path::new("relative"), None, None).is_err());
         fs::write(dir.join(GAME_EXE), "MZ").unwrap();
-        assert!(inspect(&dir, None, None).unwrap_err().to_string().contains("game"));
+        assert!(inspect(&dir, None, None).unwrap_err().to_string().contains("游戏"));
     }
 }

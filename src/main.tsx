@@ -18,10 +18,10 @@ class Safe extends Component<{ children: ReactNode }, { error?: Error }> {
     if (!this.state.error) return this.props.children;
     return (
       <div className="fatal">
-        <h1>This screen failed</h1>
-        <p>Your mods are not affected. {String(this.state.error)}</p>
+        <h1>此界面出错</h1>
+        <p>你的模组不受影响。{String(this.state.error)}</p>
         <button type="button" className="btn main" onClick={() => location.reload()}>
-          Reload Palm
+          重新加载 Palm
         </button>
       </div>
     );

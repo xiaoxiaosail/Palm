@@ -91,7 +91,7 @@ pub fn apply(r: &Runner, records: &[Record], want: &Set) -> Result<()> {
             }
             let _ = fsx::rename_new(to, from);
         }
-        return Err(e.context("Nothing was changed"));
+        return Err(e.context("未做任何更改"));
     }
     Ok(())
 }

@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "Palm",
+        "title": "Palm 模组管理器",
         "width": 1320,
         "height": 840,
         "minWidth": 980,
@@ -35,21 +35,24 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "publisher": "Palm Mod Manager",
-    "copyright": "Palm Mod Manager",
-    "homepage": "https://github.com/signup098ezxs/Palm",
-    "shortDescription": "Mod manager for GTA VI on PC runners",
+    "publisher": "Palm 模组管理器",
+    "copyright": "Palm 模组管理器",
+    "homepage": "https://github.com/xiaoxiaosail/Palm",
+    "shortDescription": "适用于 PC 运行器的 GTA VI 模组管理器",
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "languages": [
+          "SimpChinese"
+        ]
       }
     }
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFBQTNGNEM1Q0JGNzAzNjcKUldSbkEvZkx4ZlNqcXIwQWtDUzYya2JEbFplTU5TS290WWtNT1huNXlJUGJmMGxRS0w5c2RMNDQK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY1Qjc4MUJEQkUzNDI5REEKUldUYUtUUyt2WUczOVQ5amxSSUhEL1VFemZiSHhzRUpwdlJ5TTF6UG9XZ0M0M0VKUGxOemdMbUEK",
       "endpoints": [
-        "https://github.com/signup098ezxs/Palm/releases/latest/download/latest.json"
+        "https://github.com/xiaoxiaosail/Palm/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

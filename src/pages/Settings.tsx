@@ -15,25 +15,25 @@ const Line = ({ name, text, children }: { name: string; text?: ReactNode; childr
 
 /** The tabs, in order. Also read by quick search. */
 export const SETTINGS: [id: string, name: string][] = [
-  ["folders", "Folders"],
-  ["sources", "Mod sources"],
-  ["look", "Look and sound"],
-  ["behaviour", "Behaviour"],
-  ["saves", "Game saves"],
-  ["backups", "Backups"],
-  ["about", "About Palm"],
+  ["folders", "文件夹"],
+  ["sources", "模组来源"],
+  ["look", "外观与声音"],
+  ["behaviour", "行为"],
+  ["saves", "游戏存档"],
+  ["backups", "备份"],
+  ["about", "关于 Palm"],
 ];
 export const COLOURS = [
-  ["sunset", "Sunset"],
-  ["ocean", "Ocean"],
-  ["orchid", "Orchid"],
+  ["sunset", "日落"],
+  ["ocean", "海洋"],
+  ["orchid", "兰花"],
 ];
 const KEYS = [
-  ["Ctrl K", "Search for a mod, page or setting"],
-  ["Ctrl F", "Search on this page"],
-  ["Ctrl 1 to 5", "Go to a page"],
-  ["Ctrl I", "Your mods"],
-  ["Alt Left", "Back from a mod"],
+  ["Ctrl K", "搜索模组、页面或设置"],
+  ["Ctrl F", "在当前页面内搜索"],
+  ["Ctrl 1 到 5", "跳转到指定页面"],
+  ["Ctrl I", "我的模组"],
+  ["Alt ←", "从模组详情返回"],
 ];
 
 type Ask = { title: string; text: string; go: string; run: () => Promise<unknown> };
@@ -69,99 +69,99 @@ export function SettingsPage() {
 
   return (
     <>
-      <Head title="Settings" />
-      <Tabs label="Settings" value={view} onChange={(v) => s.setView("settings", v)} items={SETTINGS} />
+      <Head title="设置" />
+      <Tabs label="设置" value={view} onChange={(v) => s.setView("settings", v)} items={SETTINGS} />
       {view === "folders" && (
         <section className="panel">
-          <h2>Folders</h2>
+          <h2>文件夹</h2>
           <p className="soft">
-            Palm doesn't include or download GTA VI. Supply your own game files, then set your folders so Palm knows where to install mods.
+            Palm 不包含也不下载 GTA VI。请自备游戏文件，然后设置好文件夹，Palm 才知道把模组装到哪里。
           </p>
           <Line
-            name={s.boot.runner ? `Runner: ${s.boot.runner.name}` : "Runner"}
+            name={s.boot.runner ? `运行器：${s.boot.runner.name}` : "运行器"}
             text={
               <>
-                <span className="path">{set.runnerExe ?? "Not set"}</span>. Palm installs mods here. Choosing another one, such as Shadder's
-                engine, keeps this one in the list below.
+                <span className="path">{set.runnerExe ?? "未设置"}</span>。Palm 会把模组安装到这里。选择另一个（例如 Shadder 的
+                引擎）时，当前这个仍会保留在下面的列表中。
               </>
             }
           >
             {s.boot.runnerError && <span className="bad-text">{s.boot.runnerError}</span>}
-            <Button onClick={() => void pickRunner().then((p) => (p ? save({ runnerExe: p }) : false))}>Choose another</Button>
+            <Button onClick={() => void pickRunner().then((p) => (p ? save({ runnerExe: p }) : false))}>选择其他</Button>
           </Line>
           {s.boot.targets
             .filter((t) => !t.current)
             .map((t) => (
-              <Line key={t.exe} name={`Also set up: ${t.name}`} text={<><span className="path">{t.exe}</span>. {t.mods} {t.mods === 1 ? "mod" : "mods"} tracked there.</>}>
-                <Button kind="quiet" onClick={() => void s.attempt(async () => s.setBoot(await api.forgetTarget(t.exe)), `${t.name} removed from the list. Its mods stay.`)}>
-                  Remove from list
+              <Line key={t.exe} name={`已另行设置：${t.name}`} text={<><span className="path">{t.exe}</span>。已在那里跟踪 {t.mods} 个模组。</>}>
+                <Button kind="quiet" onClick={() => void s.attempt(async () => s.setBoot(await api.forgetTarget(t.exe)), `已从列表中移除 ${t.name}。它的模组会保留。`)}>
+                  从列表移除
                 </Button>
-                <Button onClick={() => void s.useRunner(t.exe)}>Use {t.name}</Button>
+                <Button onClick={() => void s.useRunner(t.exe)}>使用 {t.name}</Button>
               </Line>
             ))}
           <Line
-            name="Game folder"
+            name="游戏文件夹"
             text={
               <>
-                <span className="path">{set.gameDir ?? "Not set"}</span>. Changed only when you let a mod replace game files.
+                <span className="path">{set.gameDir ?? "未设置"}</span>。只有当你允许模组替换游戏文件时才会用到。
               </>
             }
           >
             {s.boot.gameError && <span className="bad-text">{s.boot.gameError}</span>}
-            <Button onClick={() => void folder("Choose your GTA VI folder", "gameDir")}>Change</Button>
+            <Button onClick={() => void folder("选择你的 GTA VI 文件夹", "gameDir")}>更改</Button>
           </Line>
           <Line
-            name="Launcher"
+            name="启动器"
             text={
               s.boot.launcher ? (
                 <>
                   <span className="path">{s.boot.launcher.path}</span>.{" "}
-                  {s.boot.launcher.direct ? "Play starts the game with its saved settings." : "Palm opens it and you press Play there."}
+                  {s.boot.launcher.direct ? "「开始游戏」会用其已保存的设置启动游戏。" : "Palm 会打开它，你需要在其中点击开始游戏。"}
                 </>
               ) : (
-                "Not set. Choose the program you start the game with, so Palm can open it for you."
+                "未设置。选择你用来启动游戏的程序，让 Palm 可以帮你打开它。"
               )
             }
           >
             {set.launcherExe && (
               <Button kind="quiet" onClick={() => void save({ launcherExe: null })}>
-                Find it for me
+                帮我自动查找
               </Button>
             )}
-            <Button onClick={() => void pickLauncher().then((p) => (p ? save({ launcherExe: p }) : false))}>Change</Button>
+            <Button onClick={() => void pickLauncher().then((p) => (p ? save({ launcherExe: p }) : false))}>更改</Button>
           </Line>
           <Line
-            name="Separate mods folder"
+            name="单独的模组文件夹"
             text={
               set.modsDir ? (
                 <span className="path">{set.modsDir}</span>
               ) : (
-                "Only needed if you set one in Vodka too. Otherwise Vodka's own mods folder is used."
+                "仅当你也在 Vodka 中设置过时才需要。否则使用 Vodka 自己的模组文件夹。"
               )
             }
           >
             {set.modsDir && (
               <Button kind="quiet" onClick={() => void save({ modsDir: null })}>
-                Use Vodka's own
+                使用 Vodka 自己的
               </Button>
             )}
-            <Button onClick={() => void folder("Choose your mods folder", "modsDir")}>Change</Button>
+            <Button onClick={() => void folder("选择你的模组文件夹", "modsDir")}>更改</Button>
           </Line>
-          <Line name="Download folder" text={<span className="path">{set.downloadDir}</span>}>
-            <Button onClick={() => void folder("Choose a download folder", "downloadDir")}>Change</Button>
+          <Line name="下载文件夹" text={<span className="path">{set.downloadDir}</span>}>
+            <Button onClick={() => void folder("选择下载文件夹", "downloadDir")}>更改</Button>
           </Line>
-          <Line name="Search again" text="Look for Vodka and your game on every drive.">
-            <Button onClick={() => void save({ onboarded: false })}>Open setup</Button>
+          <Line name="重新搜索" text="在所有磁盘中查找 Vodka 和你的游戏。">
+            <Button onClick={() => void save({ onboarded: false })}>打开设置向导</Button>
           </Line>
         </section>
       )}
 
       {view === "sources" && (
         <section className="panel">
-          <h2>Mod sources</h2>
+          <h2>模组来源</h2>
           <p className="soft">
-            Palm uses only sites with real GTA VI mods, last checked by hand on {day(s.boot.sources[0].checked)}. A mod appears in Discover
-            once Palm has found that it is for GTA VI and has a file to install.
+            Palm 只使用包含真实 GTA VI 模组的网站，最近一次人工检查是在 {day(s.boot.sources[0].checked)}。只有当 Palm 确认一个模组面向 GTA VI
+            且有可安装的文件后，它才会出现在「发现」中。
           </p>
           {s.boot.sources.map((x) => {
             const state = s.catalogue?.sources.find((i) => i.id === x.id);
@@ -171,14 +171,14 @@ export function SettingsPage() {
                 name={x.name}
                 text={
                   <>
-                    {x.access} <Link url={x.home}>Visit site</Link>
-                    {state?.fetchedAt ? `. ${state.count} mods, read ${ago(state.fetchedAt)}.` : ""}
+                    {x.access} <Link url={x.home}>访问网站</Link>
+                    {state?.fetchedAt ? `。共 ${state.count} 个模组，读取于 ${ago(state.fetchedAt)}。` : ""}
                   </>
                 }
               >
                 <Switch
                   on={!set.sourcesOff.includes(x.id)}
-                  label={`Use ${x.name}`}
+                  label={`使用 ${x.name}`}
                   onChange={async (on) => {
                     const off = set.sourcesOff.filter((i) => i !== x.id);
                     if (await save({ sourcesOff: on ? off : [...off, x.id] })) await s.refreshCatalogue(false);
@@ -187,17 +187,17 @@ export function SettingsPage() {
               </Line>
             );
           })}
-          <Line name="Saved listings and pictures" text="Palm keeps these so it asks each site as little as possible.">
-            <Button onClick={() => void s.attempt(api.clearCache, "Cleared")}>Clear</Button>
+          <Line name="已保存的列表和图片" text="Palm 会缓存这些内容，以尽量减少对各个网站的请求。">
+            <Button onClick={() => void s.attempt(api.clearCache, "已清除")}>清除</Button>
           </Line>
         </section>
       )}
 
       {view === "look" && (
         <section className="panel">
-          <h2>Look and sound</h2>
-          <Line name="Colours">
-            <div className="chips" role="group" aria-label="Colours">
+          <h2>外观与声音</h2>
+          <Line name="主题色">
+            <div className="chips" role="group" aria-label="主题色">
               {COLOURS.map(([id, name]) => (
                 <button
                   key={id}
@@ -212,83 +212,83 @@ export function SettingsPage() {
               ))}
             </div>
           </Line>
-          {toggle("sounds", "Interface sounds")}
-          {toggle("reduceMotion", "Reduce motion")}
+          {toggle("sounds", "界面音效")}
+          {toggle("reduceMotion", "减弱动效")}
         </section>
       )}
 
       {view === "behaviour" && (
         <section className="panel">
-          <h2>Behaviour</h2>
-          <Line name="Open Palm on">
-            <select value={set.startPage} onChange={(e) => void save({ startPage: e.target.value })} aria-label="Start page">
-              <option value="home">Home</option>
-              <option value="discover">Discover</option>
-              <option value="installed">Your mods</option>
+          <h2>行为</h2>
+          <Line name="启动 Palm 时打开">
+            <select value={set.startPage} onChange={(e) => void save({ startPage: e.target.value })} aria-label="起始页面">
+              <option value="home">首页</option>
+              <option value="discover">发现</option>
+              <option value="installed">我的模组</option>
             </select>
           </Line>
-          {toggle("refreshOnStart", "Check installed mods for updates at start")}
-          {toggle("startupNotice", "Show the game files notice at start", "Palm does not include GTA VI. You supply your own game files.")}
-          {toggle("deleteAfterInstall", "Delete the download after installing")}
+          {toggle("refreshOnStart", "启动时检查已安装模组的更新")}
+          {toggle("startupNotice", "启动时显示游戏文件提示", "Palm 不包含 GTA VI。请自备游戏文件。")}
+          {toggle("deleteAfterInstall", "安装后删除下载的文件")}
         </section>
       )}
 
       {view === "saves" && (
         <section className="panel">
-          <h2>Game saves</h2>
+          <h2>游戏存档</h2>
           {toggle(
             "saveCopies",
-            "Copy my saves before mods change",
-            "Palm keeps the last 20 of these copies, and every copy you make yourself.",
+            "模组变动前复制我的存档",
+            "Palm 保留最近 20 份此类副本，以及你自己创建的每一份副本。",
           )}
-          <Line name="Copy my saves now">
+          <Line name="立即复制我的存档">
             <Button
               disabled={s.boot.runner?.running}
               onClick={() =>
                 void s.attempt(async () => {
-                  s.toast((await api.saveNow()) ? "Saves copied" : "The newest copy is already the same");
+                  s.toast((await api.saveNow()) ? "已复制存档" : "最新的备份已与当前存档一致");
                   await s.reload();
                 })
               }
             >
-              Copy now
+              立即复制
             </Button>
           </Line>
           {saves.length > 0 && (
             <details>
               <summary>
-                {saves.length} {saves.length === 1 ? "copy" : "copies"}
+                {saves.length} 份副本
               </summary>
               {saves.map((c) => (
                 <Line
                   key={c.id}
-                  name={new Date(c.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                  text={`${c.why}, ${size(c.size)}`}
+                  name={new Date(c.at).toLocaleString("zh-CN", { dateStyle: "medium", timeStyle: "short" })}
+                  text={`${c.why}，${size(c.size)}`}
                 >
                   <Button
                     disabled={s.boot.runner?.running}
                     onClick={() =>
                       setAsk({
-                        title: "Go back to these saves?",
-                        text: "Your progress since then is replaced. Palm copies your present saves first, so you can return to them.",
-                        go: "Restore saves",
+                        title: "回到这份存档？",
+                        text: "之后的进度将被替换。Palm 会先复制你当前的存档，以便你可以再回来。",
+                        go: "恢复存档",
                         run: async () => {
                           await api.restoreSave(c.id);
-                          s.toast("Saves restored");
+                          s.toast("已恢复存档");
                           await s.reload();
                         },
                       })
                     }
                   >
-                    Restore
+                    恢复
                   </Button>
                   <Button
                     kind="quiet"
                     onClick={() =>
                       setAsk({
-                        title: "Delete this copy?",
-                        text: "Only Palm's copy goes. Your game's own saves stay. This cannot be undone.",
-                        go: "Delete copy",
+                        title: "删除这份副本？",
+                        text: "只会删除 Palm 的副本，游戏自己的存档不受影响。此操作无法撤销。",
+                        go: "删除副本",
                         run: async () => {
                           await api.forgetSave(c.id);
                           await s.reload();
@@ -296,7 +296,7 @@ export function SettingsPage() {
                       })
                     }
                   >
-                    Delete
+                    删除
                   </Button>
                 </Line>
               ))}
@@ -307,58 +307,58 @@ export function SettingsPage() {
 
       {view === "backups" && (
         <section className="panel">
-          <h2>Backups</h2>
-          <p className="soft">Palm copies every file before it replaces or removes it.</p>
-          <Line name="Keep backups for" text="Originals that an installed mod replaced are always kept.">
+          <h2>备份</h2>
+          <p className="soft">Palm 在替换或删除每个文件前都会先复制一份。</p>
+          <Line name="备份保留时长" text="已安装模组替换掉的原始文件会始终保留。">
             <select
               value={set.backupDays}
               onChange={(e) => void save({ backupDays: Number(e.target.value) })}
-              aria-label="Keep backups for"
+              aria-label="备份保留时长"
             >
-              <option value={0}>Until I delete them</option>
-              <option value={30}>30 days</option>
-              <option value={90}>90 days</option>
+              <option value={0}>直到我手动删除</option>
+              <option value={30}>30 天</option>
+              <option value={90}>90 天</option>
             </select>
             <Button
               disabled={!backups.length}
               onClick={() =>
                 setAsk({
-                  title: "Delete old backups?",
-                  text: "You will no longer be able to undo past updates and uninstalls. Originals that installed mods still need are kept. This cannot be undone.",
-                  go: "Delete backups",
+                  title: "删除所有旧备份？",
+                  text: "之后你将无法撤销过去的更新和卸载操作。已安装模组仍然需要的原始文件会保留。此操作无法撤销。",
+                  go: "删除备份",
                   run: async () => {
                     const n = await api.purge(0);
-                    s.toast(`${n} ${n === 1 ? "backup" : "backups"} deleted`);
+                    s.toast(`已删除 ${n} 份备份`);
                     await s.reload();
                   },
                 })
               }
             >
-              Delete all
+              全部删除
             </Button>
           </Line>
           {backups.map((b) => (
-            <Line key={b.id} name={b.label} text={`${day(b.at)}, ${b.files.length} ${b.files.length === 1 ? "file" : "files"}`}>
+            <Line key={b.id} name={b.label} text={`${day(b.at)}，${b.files.length} 个文件`}>
               {b.record ? (
                 <Button
                   disabled={s.boot.runner?.running}
                   onClick={() =>
                     setAsk({
-                      title: `Undo "${b.label}"?`,
-                      text: "Palm puts these files back the way they were. What is there now is backed up first.",
-                      go: "Undo",
+                      title: `撤销「${b.label}」？`,
+                      text: "Palm 会把这些文件恢复到原来的样子。当前内容会先被备份。",
+                      go: "撤销",
                       run: async () => {
                         await api.restore(b.id);
-                        s.toast("Put back");
+                        s.toast("已恢复");
                         await s.reload();
                       },
                     })
                   }
                 >
-                  Undo
+                  撤销
                 </Button>
               ) : (
-                <small>Originals. Uninstall the mod to put them back.</small>
+                <small>原始文件。卸载该模组即可将其恢复。</small>
               )}
             </Line>
           ))}
@@ -368,33 +368,33 @@ export function SettingsPage() {
       {view === "about" && (
         <section className="panel">
           <h2>Palm {s.boot.version}</h2>
-          <Line name="Update Palm automatically" text="Checked when Palm starts. New versions come from Palm's own GitHub releases.">
+          <Line name="自动更新 Palm" text="在 Palm 启动时检查。新版本来自 Palm 自己的 GitHub Releases。">
             <Button
               onClick={() =>
                 void s.attempt(async () => {
                   const v = await api.appUpdate();
                   s.setPalmUpdate(v);
-                  s.toast(v ? `Palm ${v} is ready to install` : "You have the newest version");
+                  s.toast(v ? `Palm ${v} 已可安装` : "你已经在使用最新版本");
                 })
               }
             >
-              Check now
+              立即检查
             </Button>
-            <Switch on={set.autoUpdate} label="Update Palm automatically" onChange={(v) => void save({ autoUpdate: v })} />
+            <Switch on={set.autoUpdate} label="自动更新 Palm" onChange={(v) => void save({ autoUpdate: v })} />
           </Line>
-          <Line name="Log and diagnostics" text="For reporting a problem. Your user folder name is left out of the diagnostics text.">
-            <Button onClick={() => void api.log().then(setLog)}>View log</Button>
+          <Line name="日志与诊断" text="用于反馈问题。诊断文本中不会包含你的用户文件夹名。">
+            <Button onClick={() => void api.log().then(setLog)}>查看日志</Button>
             <Button
               icon={<Copy size={15} />}
-              onClick={() => void s.attempt(async () => navigator.clipboard.writeText(await api.diagnostics()), "Copied")}
+              onClick={() => void s.attempt(async () => navigator.clipboard.writeText(await api.diagnostics()), "已复制")}
             >
-              Copy diagnostics
+              复制诊断信息
             </Button>
             <Button icon={<FolderOpen size={15} />} onClick={() => void s.attempt(() => api.reveal(s.boot.dataDir))}>
-              Data folder
+              数据文件夹
             </Button>
           </Line>
-          <h2>Keyboard</h2>
+          <h2>键盘快捷键</h2>
           <dl className="facts">
             {KEYS.map(([k, what]) => (
               <div key={k}>
@@ -405,13 +405,13 @@ export function SettingsPage() {
               </div>
             ))}
           </dl>
-          <p className="soft">You can also drop a mod file anywhere on Palm to install it.</p>
+          <p className="soft">你也可以把模组文件拖到 Palm 窗口的任意位置来安装。</p>
         </section>
       )}
 
       {log !== null && (
-        <Modal wide title="Log" onClose={() => setLog(null)}>
-          <pre className="log">{log || "Empty"}</pre>
+        <Modal wide title="日志" onClose={() => setLog(null)}>
+          <pre className="log">{log || "（空）"}</pre>
         </Modal>
       )}
       {ask && (
@@ -422,7 +422,7 @@ export function SettingsPage() {
           foot={
             <>
               <Button disabled={busy} onClick={() => setAsk(null)}>
-                Cancel
+                取消
               </Button>
               <Button
                 kind="main"

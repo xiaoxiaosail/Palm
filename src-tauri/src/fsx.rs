@@ -28,16 +28,16 @@ pub fn safe_name(name: &str) -> bool {
 /// Normalise an archive or manifest path to `a/b/c`. Rejects anything that is rooted,
 /// climbs out with `..`, or holds a name Windows would reinterpret.
 pub fn safe_rel(raw: &str) -> Result<String> {
-    ensure!(!raw.starts_with(['/', '\\']), "Rooted path in archive: {raw}");
+    ensure!(!raw.starts_with(['/', '\\']), "压缩包中包含根路径：{raw}");
     let mut parts = Vec::new();
     for part in raw.split(['/', '\\']) {
         if part.is_empty() || part == "." {
             continue;
         }
-        ensure!(part != ".." && safe_name(part), "Unsafe path in archive: {raw}");
+        ensure!(part != ".." && safe_name(part), "压缩包中包含不安全的路径：{raw}");
         parts.push(part);
     }
-    ensure!(!parts.is_empty(), "Empty path in archive");
+    ensure!(!parts.is_empty(), "压缩包中包含空路径");
     Ok(parts.join("/"))
 }
 
@@ -59,16 +59,16 @@ pub fn join_checked(root: &Path, rel: &str) -> Result<PathBuf> {
     for part in rel.split('/') {
         path.push(part);
         match fs::symlink_metadata(&path) {
-            Ok(m) => ensure!(!is_link(&m), "Linked path cannot be managed: {}", path.display()),
+            Ok(m) => ensure!(!is_link(&m), "无法管理链接路径：{}", path.display()),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e).with_context(|| format!("Checking {}", path.display())),
+            Err(e) => return Err(e).with_context(|| format!("正在检查 {}", path.display())),
         }
     }
     Ok(path)
 }
 
 pub fn sha256_file(path: &Path) -> Result<String> {
-    let mut file = fs::File::open(path).with_context(|| format!("Opening {}", path.display()))?;
+    let mut file = fs::File::open(path).with_context(|| format!("正在打开 {}", path.display()))?;
     let mut hash = Sha256::new();
     let mut buf = vec![0u8; 1 << 16];
     loop {
@@ -87,25 +87,25 @@ pub fn read_json<T: DeserializeOwned + Default>(path: &Path) -> Result<T> {
     match fs::read(path) {
         Ok(bytes) => {
             let json = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
-            serde_json::from_slice(json).with_context(|| format!("Reading {}", path.display()))
+            serde_json::from_slice(json).with_context(|| format!("正在读取 {}", path.display()))
         }
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(T::default()),
-        Err(e) => Err(e).with_context(|| format!("Opening {}", path.display())),
+        Err(e) => Err(e).with_context(|| format!("正在打开 {}", path.display())),
     }
 }
 
 /// Write to a sibling temp file, flush to disk, then rename over the target.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    let dir = path.parent().context("No parent folder")?;
+    let dir = path.parent().context("没有上级文件夹")?;
     fs::create_dir_all(dir)?;
-    let mut name = path.file_name().context("No file name")?.to_os_string();
+    let mut name = path.file_name().context("没有文件名")?.to_os_string();
     name.push(".tmp");
     let tmp = path.with_file_name(name);
-    let mut file = fs::File::create(&tmp).with_context(|| format!("Writing {}", tmp.display()))?;
+    let mut file = fs::File::create(&tmp).with_context(|| format!("正在写入 {}", tmp.display()))?;
     file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
-    fs::rename(&tmp, path).with_context(|| format!("Saving {}", path.display()))
+    fs::rename(&tmp, path).with_context(|| format!("正在保存 {}", path.display()))
 }
 
 pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
@@ -115,12 +115,12 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
 /// Copy and flush, then confirm the copy matches byte for byte.
 pub fn copy_verified(from: &Path, to: &Path) -> Result<String> {
     if let Some(dir) = to.parent() {
-        fs::create_dir_all(dir).with_context(|| format!("Creating {}", dir.display()))?;
+        fs::create_dir_all(dir).with_context(|| format!("正在创建 {}", dir.display()))?;
     }
-    fs::copy(from, to).with_context(|| format!("Copying to {}", to.display()))?;
+    fs::copy(from, to).with_context(|| format!("正在复制到 {}", to.display()))?;
     fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
     let (a, b) = (sha256_file(from)?, sha256_file(to)?);
-    ensure!(a == b, "Copy of {} does not match its source", from.display());
+    ensure!(a == b, "{} 的副本与源文件不一致", from.display());
     Ok(a)
 }
 
@@ -138,13 +138,13 @@ pub fn rename_new(from: &Path, to: &Path) -> Result<()> {
         // SAFETY: both buffers are live and NUL-terminated; zero flags forbid replacement.
         if unsafe { MoveFileExW(a.as_ptr(), b.as_ptr(), 0) } == 0 {
             let e = io::Error::last_os_error();
-            bail!("Could not move {} to {}: {e}", from.display(), to.display());
+            bail!("无法将 {} 移动到 {}：{e}", from.display(), to.display());
         }
         Ok(())
     }
     #[cfg(not(windows))]
     {
-        ensure!(!to.exists(), "{} already exists", to.display());
+        ensure!(!to.exists(), "{} 已存在", to.display());
         Ok(fs::rename(from, to)?)
     }
 }
@@ -173,7 +173,7 @@ pub fn ensure_space(wants: &[(PathBuf, u64)]) -> Result<()> {
         let need: u64 = wants.iter().filter(|(p, _)| drive(p).is_some_and(|x| x.mount_point() == d.mount_point())).map(|w| w.1).sum();
         ensure!(
             need == 0 || need + (256 << 20) < d.available_space(),
-            "Not enough space on {}. This needs {:.1} GB, {:.1} GB is free.",
+            "{} 上空间不足。需要 {:.1} GB，当前可用 {:.1} GB。",
             d.mount_point().display(),
             need as f64 / 1e9,
             d.available_space() as f64 / 1e9

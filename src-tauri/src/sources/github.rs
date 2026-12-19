@@ -94,7 +94,7 @@ impl Source for GitHub {
             id: "github",
             name: "GitHub",
             home: "https://github.com/topics/gta6-mods",
-            access: "Uses GitHub's public search API for repositories tagged as GTA VI mods. Not reviewed by anyone.",
+            access: "使用 GitHub 的公开搜索 API 获取标记为 GTA VI 模组的仓库。未经任何人审核。",
             browsable: true,
             checked: super::CHECKED,
         }

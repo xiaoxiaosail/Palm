@@ -153,7 +153,7 @@ fn loadable(p: &str) -> bool {
 
 pub fn build(stage: &Path, r: &Runner, variant: Option<&str>, place: Place) -> Result<Plan> {
     let files = fsx::walk(stage)?;
-    ensure!(!files.is_empty(), "The archive is empty");
+    ensure!(!files.is_empty(), "压缩包是空的");
     let mut plan = Plan::default();
     read_manifest(stage, &files, &mut plan);
 
@@ -204,9 +204,9 @@ pub fn build(stage: &Path, r: &Runner, variant: Option<&str>, place: Place) -> R
         plan.problems.push(if files.iter().any(|f| ext(f) == "rpf" && !in_side_dir(f)) {
             return Ok(plan); // `game_archives` decides
         } else if files.iter().any(|f| ["exe", "msi", "cmd", "bat"].contains(&ext(f).as_str())) {
-            "This download only holds an installer program. Palm never runs files from a mod. Open the mod's page and follow its author's steps.".into()
+            "这个下载里只有一个安装程序。Palm 从不运行模组中的文件。请打开模组页面，按照作者的步骤操作。".into()
         } else {
-            "Palm found nothing Vodka or VISE can load in this download.".into()
+            "Palm 在这个下载中没有找到 Vodka 或 VISE 能够加载的内容。".into()
         });
     }
     inspect_libraries(stage, &mut plan);
@@ -255,9 +255,9 @@ pub fn game_archives(plan: &mut Plan, stage: &Path, game: Option<&Path>, wanted:
         lost.retain(|f| !placed(f));
         if !lost.is_empty() {
             plan.game_problem = Some(if game.is_none() {
-                ("Set your game folder first".into(), "This mod replaces the game's own archives, and Palm does not know where your game is. Set the game folder in Settings.".into())
+                ("请先设置游戏文件夹".into(), "这个模组会替换游戏原始档案，而 Palm 不知道你的游戏在哪里。请在「设置」中设置游戏文件夹。".into())
             } else {
-                ("No matching game file".into(), format!("Your game has no file that matches {}, so Palm cannot tell where it belongs. Check the mod's page.", lost.join(", ")))
+                ("没有匹配的游戏文件".into(), format!("你的游戏中没有与 {} 匹配的文件，因此 Palm 无法判断它属于哪里。请查看模组页面。", lost.join("、")))
             });
         }
         return Ok(());
@@ -268,7 +268,7 @@ pub fn game_archives(plan: &mut Plan, stage: &Path, game: Option<&Path>, wanted:
         if replace == Some(true) {
             push(stage, plan, &f, Root::Game, g, None);
         } else {
-            plan.skipped.push((f, "Would replace one of the game's own archives.".into()));
+            plan.skipped.push((f, "会替换游戏自带的档案文件。".into()));
         }
     }
     Ok(())
@@ -303,20 +303,20 @@ fn push(stage: &Path, plan: &mut Plan, src: &str, root: Root, rel: String, slot:
 
 fn refuse(f: &str, plan: &mut Plan) -> bool {
     if PROGRAMS.contains(&ext(f).as_str()) {
-        plan.skipped.push((f.into(), "Program or script. Palm does not install or run these.".into()));
+        plan.skipped.push((f.into(), "程序或脚本。Palm 不会安装或运行这类文件。".into()));
         return true;
     }
     if SOURCE.contains(&ext(f).as_str()) {
-        plan.skipped.push((f.into(), "Source code, not part of the mod itself.".into()));
+        plan.skipped.push((f.into(), "源代码，不属于模组本体。".into()));
         return true;
     }
     if is_vise_part(f) {
-        plan.skipped.push((f.into(), "Part of VISE. Palm installs VISE separately, so versions do not mix.".into()));
+        plan.skipped.push((f.into(), "VISE 的组成部分。Palm 会单独安装 VISE，以免版本混杂。".into()));
         plan.needs.vise = true;
         return true;
     }
     if PROXIES.contains(&base(f).as_str()) || base(f).ends_with("_proxy.dll") {
-        plan.skipped.push((f.into(), "Stand-in system library. It would replace the loader your runner uses.".into()));
+        plan.skipped.push((f.into(), "替代系统库。它会替换你的运行器所使用的加载器。".into()));
         return true;
     }
     false
@@ -327,14 +327,14 @@ fn laid_out(stage: &Path, f: &str, root: &str, r: &Runner, plan: &mut Plan) {
     let Some(rel) = under(f, root) else { return };
     let Some((top, rest)) = rel.split_once('/') else {
         if loadable(f) {
-            plan.skipped.push((f.into(), "Outside the mod's own folders.".into()));
+            plan.skipped.push((f.into(), "位于模组自身文件夹之外。".into()));
         }
         return;
     };
     let top = top.to_ascii_lowercase();
     if !["mods", "plugins", "scripts"].contains(&top.as_str()) {
         if loadable(f) && !in_side_dir(f) {
-            plan.skipped.push((f.into(), "Outside the mod's own folders.".into()));
+            plan.skipped.push((f.into(), "位于模组自身的文件夹之外。".into()));
         }
         return;
     }
@@ -443,22 +443,22 @@ fn vise_bundle(stage: &Path, files: &[String], root: &str, r: &Runner, plan: &mu
     plan.framework = Some("vise".into());
     let at = |rel: &str| if root.is_empty() { rel.to_string() } else { format!("{root}/{rel}") };
     let bundle: Value = fsx::read_json(&stage.join(at("vise-bundle.json")))?;
-    ensure!(bundle["schema"] == "vise.bundle_manifest.v1", "Unknown VISE bundle format");
+    ensure!(bundle["schema"] == "vise.bundle_manifest.v1", "未知的 VISE bundle 格式");
     if bundle["platform"] != "windows-x64" {
-        plan.problems.push("This VISE download is not for Windows.".into());
+        plan.problems.push("这个 VISE 下载不是面向 Windows 的。".into());
         return Ok(());
     }
     if let Some(b) = bundle["target_build"].as_str() {
-        plan.needs.builds = Some((vec![b.into()], "VISE's bundle file".into()));
+        plan.needs.builds = Some((vec![b.into()], "VISE 的 bundle 文件".into()));
     }
     let sums = fs::read_to_string(stage.join(at("SHA256SUMS.txt"))).unwrap_or_default();
-    ensure!(!sums.trim().is_empty(), "VISE's SHA256SUMS.txt is missing, so the bundle cannot be checked");
+    ensure!(!sums.trim().is_empty(), "缺少 VISE 的 SHA256SUMS.txt，无法校验这个 bundle");
     let mut listed = BTreeSet::new();
     for line in sums.lines().filter(|l| !l.trim().is_empty()) {
         let (hash, name) = line.split_once(char::is_whitespace).unwrap_or_default();
         let name = fsx::safe_rel(name.trim().trim_start_matches('*'))?;
         let real = fsx::sha256_file(&stage.join(at(&name)))?;
-        ensure!(real.eq_ignore_ascii_case(hash), "{name} does not match VISE's own checksum");
+        ensure!(real.eq_ignore_ascii_case(hash), "{name} 与 VISE 自己的校验和不一致");
         listed.insert(name.to_ascii_lowercase());
     }
     let keep: Vec<String> = bundle["preserved_user_files"]
@@ -478,7 +478,7 @@ fn vise_bundle(stage: &Path, files: &[String], root: &str, r: &Runner, plan: &mu
         if !wanted || PROGRAMS.contains(&ext(f).as_str()) {
             continue;
         }
-        ensure!(listed.contains(&low), "{rel} is not covered by VISE's checksum list");
+        ensure!(listed.contains(&low), "{rel} 不在 VISE 的校验和列表中");
         // Upgrading while VISE is switched off must not switch it back on.
         let dest = if low == "xinput1_4.dll" && off { "xinput1_4.dll.off".into() } else { rel.to_string() };
         push(stage, plan, f, Root::Runner, dest, None);
@@ -496,7 +496,7 @@ fn read_manifest(stage: &Path, files: &[String], plan: &mut Plan) {
     if m["spec"] != 1 {
         return;
     }
-    let from = "the mod's mod.json".to_string();
+    let from = "模组的 mod.json".to_string();
     plan.manifest_id = m["id"].as_str().map(str::to_owned);
     let list = |v: &Value| -> Vec<String> { v.as_array().into_iter().flatten().filter_map(|b| b.as_str().map(str::to_owned)).collect() };
     let builds = list(&m["builds"]);
@@ -526,7 +526,7 @@ fn read_6mods(stage: &Path, files: &[String], plan: &mut Plan) {
     plan.needs.other_mods.extend(list(&m["requires"]));
     let builds = list(&m["gameBuilds"]);
     if !builds.is_empty() {
-        plan.needs.builds = Some((builds, "the mod's 6mods.json".into()));
+        plan.needs.builds = Some((builds, "模组的 6mods.json".into()));
     }
 }
 
@@ -600,7 +600,7 @@ fn read_docs(stage: &Path, files: &[String], plan: &mut Plan) {
         if fs::metadata(stage.join(f)).is_ok_and(|m| m.len() < 1 << 20)
             && let Ok(bytes) = fs::read(stage.join(f))
         {
-            read_text_needs(&String::from_utf8_lossy(&bytes), &format!("the mod's {}", base(f)), &mut plan.needs);
+            read_text_needs(&String::from_utf8_lossy(&bytes), &format!("模组的 {}", base(f)), &mut plan.needs);
         }
     }
 }
@@ -687,7 +687,7 @@ mod tests {
 
     #[test]
     fn unsupported_contents_explain_themselves() {
-        assert!(plan_for(&[("Setup.exe", "MZ")], None).problems[0].contains("installer"));
+        assert!(plan_for(&[("Setup.exe", "MZ")], None).problems[0].contains("安装程序"));
     }
 
     fn with_game(files: &[(&str, &str)], own: Option<&[&str]>, wanted: Option<&str>, replace: Option<bool>) -> Plan {
@@ -716,7 +716,7 @@ mod tests {
         assert_eq!(with_game(&[("y/pack.rpf", "")], Some(own), None, Some(true)).game, ["y/pack.rpf"]);
         assert!(with_game(&[("pack.rpf", "")], Some(own), None, Some(true)).game_problem.is_some());
         assert!(with_game(&[("new.rpf", "")], Some(own), None, Some(true)).files.is_empty());
-        assert!(with_game(&[("data.rpf", "")], None, None, Some(true)).game_problem.unwrap().0.contains("game folder"));
+        assert!(with_game(&[("data.rpf", "")], None, None, Some(true)).game_problem.unwrap().0.contains("游戏文件夹"));
     }
 
     #[test]

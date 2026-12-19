@@ -5,7 +5,7 @@ import { Art, Button, Empty, Head, Tabs, useStore } from "../ui";
 function left(i: Item) {
   if (!i.speed || !i.size) return "";
   const s = Math.ceil((i.size - i.received) / i.speed);
-  return s < 60 ? `, ${s} s left` : `, ${Math.ceil(s / 60)} min left`;
+  return s < 60 ? `，还剩 ${s} 秒` : `，还剩 ${Math.ceil(s / 60)} 分钟`;
 }
 
 function Row({ i }: { i: Item }) {
@@ -15,11 +15,11 @@ function Row({ i }: { i: Item }) {
   const done = i.state === "done";
   const here = s.installed.some((m) => m.record.info.uid === i.info.uid && m.record.version === i.version);
   const status = {
-    queued: "Waiting for its turn",
-    active: `${size(i.received)} of ${i.size ? size(i.size) : "unknown size"}, ${size(i.speed)}/s${left(i)}`,
-    paused: `Paused at ${size(i.received)} of ${size(i.size)}`,
-    done: `${size(i.size)}, ${ago(i.added)}${i.sha256 ? ", checksum matched" : ""}`,
-    failed: i.error ?? "Failed",
+    queued: "等待中",
+    active: `${size(i.received)} / ${i.size ? size(i.size) : "未知大小"}，${size(i.speed)}/s${left(i)}`,
+    paused: `已暂停（${size(i.received)} / ${size(i.size)}）`,
+    done: `${size(i.size)}，${ago(i.added)}${i.sha256 ? "，校验和一致" : ""}`,
+    failed: i.error ?? "失败",
   }[i.state];
   return (
     <li className="mod">
@@ -30,22 +30,22 @@ function Row({ i }: { i: Item }) {
             {i.info.name} {i.version}
           </b>
           <small className="path">{i.file}</small>
-          {!done && i.state !== "failed" && <progress max={100} value={pct} aria-label={`${i.info.name} download`} />}
+          {!done && i.state !== "failed" && <progress max={100} value={pct} aria-label={`${i.info.name} 下载进度`} />}
           <small className={i.state === "failed" ? "bad-text" : ""}>{status}</small>
         </div>
         {i.state === "active" && (
           <Button icon={<Pause size={15} />} onClick={() => act("pause")}>
-            Pause
+            暂停
           </Button>
         )}
         {i.state === "paused" && (
           <Button icon={<Play size={15} />} onClick={() => act("start")}>
-            Resume
+            继续
           </Button>
         )}
         {i.state === "failed" && (
           <Button icon={<RotateCcw size={15} />} onClick={() => act("start")}>
-            Retry
+            重试
           </Button>
         )}
         {done && (
@@ -54,18 +54,18 @@ function Row({ i }: { i: Item }) {
               kind={here ? "plain" : "main"}
               disabled={!!s.jobs[i.info.uid] || !s.boot.runner}
               onClick={() => s.install({ key: i.info.uid, name: i.info.name, from: { download: i.id } })}>
-              {here ? "Reinstall" : "Install"}
+              {here ? "重新安装" : "安装"}
             </Button>
             <Button icon={<FolderOpen size={15} />} onClick={() => void s.attempt(() => api.reveal(i.path))}>
-              Show file
+              显示文件
             </Button>
           </>
         )}
         <button
           type="button"
           className="icon"
-          aria-label={`${done ? "Remove from list" : "Cancel"}: ${i.info.name}`}
-          title={done ? "Remove from list. The file stays." : "Cancel and delete what was downloaded"}
+          aria-label={`${done ? "从列表移除" : "取消"}：${i.info.name}`}
+          title={done ? "从列表移除，文件保留。" : "取消并删除已下载的内容"}
           onClick={() => act("cancel")}
         >
           <X size={17} />
@@ -79,9 +79,9 @@ export function Downloads() {
   const s = useStore();
   const view = s.views.downloads ?? "all";
   const parts: [id: string, name: string, list: Item[]][] = [
-    ["active", "In progress", s.items.filter((i) => i.state !== "done" && i.state !== "failed")],
-    ["failed", "Failed", s.items.filter((i) => i.state === "failed")],
-    ["done", "Finished", s.items.filter((i) => i.state === "done")],
+    ["active", "进行中", s.items.filter((i) => i.state !== "done" && i.state !== "failed")],
+    ["failed", "失败", s.items.filter((i) => i.state === "failed")],
+    ["done", "已完成", s.items.filter((i) => i.state === "done")],
   ];
   const [active, failed, done] = parts.map((p) => p[2]);
   const going = active.filter((i) => i.state !== "paused");
@@ -90,41 +90,41 @@ export function Downloads() {
   const each = (list: Item[], a: "start" | "pause") => void s.attempt(() => Promise.all(list.map((i) => api.downloadAction(i.id, a))));
   return (
     <>
-      <Head title="Downloads">
+      <Head title="下载">
         {going.length > 1 && (
           <Button icon={<Pause size={15} />} onClick={() => each(going, "pause")}>
-            Pause all
+            全部暂停
           </Button>
         )}
         {paused.length > 1 && (
           <Button icon={<Play size={15} />} onClick={() => each(paused, "start")}>
-            Resume all
+            全部继续
           </Button>
         )}
         {failed.length > 1 && (
           <Button icon={<RotateCcw size={15} />} onClick={() => each(failed, "start")}>
-            Retry all
+            全部重试
           </Button>
         )}
-        {done.length > 0 && <Button onClick={() => void s.attempt(() => api.downloadAction("", "clear"))}>Clear finished</Button>}
+        {done.length > 0 && <Button onClick={() => void s.attempt(() => api.downloadAction("", "clear"))}>清除已完成</Button>}
         <Button icon={<FolderOpen size={16} />} onClick={() => void s.attempt(() => api.reveal(s.boot.settings.downloadDir))}>
-          Open folder
+          打开文件夹
         </Button>
       </Head>
       <Tabs
-        label="Show"
+        label="显示"
         value={view}
         onChange={(v) => s.setView("downloads", v)}
-        items={[["all", "All", s.items.length], ...parts.map(([id, name, list]) => [id, name, list.length] as [string, string, number])]}
+        items={[["all", "全部", s.items.length], ...parts.map(([id, name, list]) => [id, name, list.length] as [string, string, number])]}
       />
       {!s.items.length ? (
-        <Empty title="No downloads" text="Anything Palm downloads shows up here.">
+        <Empty title="没有下载任务" text="Palm 下载的内容会显示在这里。">
           <Button kind="main" onClick={() => s.go("discover")}>
-            Discover mods
+            发现模组
           </Button>
         </Empty>
       ) : (
-        !shown.length && <Empty title="Nothing here" text="No download is in this state." />
+        !shown.length && <Empty title="这里什么也没有" text="没有处于此状态的下载。" />
       )}
       {shown.map(([id, name, list]) => (
         <section key={id}>

@@ -21,11 +21,11 @@ import { Legal } from "./pages/Legal";
 import { Runners } from "./pages/Runners";
 
 const NAV: [Page, string, typeof House][] = [
-  ["home", "Home", House],
-  ["discover", "Discover", Compass],
-  ["downloads", "Downloads", Download],
-  ["runners", "Runners", Cpu],
-  ["settings", "Settings", Gear],
+  ["home", "首页", House],
+  ["discover", "发现", Compass],
+  ["downloads", "下载", Download],
+  ["runners", "运行器", Cpu],
+  ["settings", "设置", Gear],
 ];
 
 function Titlebar() {
@@ -33,13 +33,13 @@ function Titlebar() {
   return (
     <div className="titlebar" data-tauri-drag-region>
       <span data-tauri-drag-region>Palm</span>
-      <button type="button" aria-label="Minimise" onClick={() => void w.minimize()}>
+      <button type="button" aria-label="最小化" onClick={() => void w.minimize()}>
         <Minus size={15} />
       </button>
-      <button type="button" aria-label="Maximise or restore" onClick={() => void w.toggleMaximize()}>
+      <button type="button" aria-label="最大化或还原" onClick={() => void w.toggleMaximize()}>
         <Square size={12} />
       </button>
-      <button type="button" className="close" aria-label="Close" onClick={() => void w.close()}>
+      <button type="button" className="close" aria-label="关闭" onClick={() => void w.close()}>
         <X size={16} />
       </button>
     </div>
@@ -55,7 +55,7 @@ export function App() {
   const [updates, setUpdates] = useState<Updates | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [page, setPage] = useState<Page>("home");
-  // The mods opened one from another, so Back goes to the one before.
+  // 从一个模组打开另一个模组时，返回键会回到前一个。
   const [trail, setTrail] = useState<string[]>([]);
   const mod = trail.at(-1) ?? null;
   const [views, setViews] = useState<Store["views"]>({});
@@ -108,9 +108,9 @@ export function App() {
       setLoading(true);
       await attempt(async () => setCatalogue(await api.catalogue(fresh)));
       setLoading(false);
-      // New and changed listings are checked in the background; they appear once they pass.
+      // 新增和变化的条目会在后台校验，通过后才会显示出来。
       void api.verifyListings().then(async (changed) => changed && setCatalogue(await api.catalogue(false)), () => {});
-      // Installed mods show current test results, which just changed.
+      // 已安装的模组会显示刚刚更新的当前测试结果。
       await attempt(async () => setInstalled(await api.installed()));
     },
     [attempt],
@@ -118,7 +118,7 @@ export function App() {
 
   const installedNow = useCallback(
     async (name: string) => {
-      toast(`${name} is installed`);
+      toast(`${name} 已安装`);
       await reload();
     },
     [toast, reload],
@@ -126,7 +126,7 @@ export function App() {
   const fail = useCallback((text: string) => toast(text, true), [toast]);
   const { jobs, ask, install, onDownloads } = useInstaller(installedNow, fail);
 
-  // A soft click for the buttons that matter, wherever they are.
+  // 为重要的按钮（无论在哪个页面）播放一声轻快的点击音。
   useEffect(() => {
     const on = (e: MouseEvent) => (e.target as Element).closest?.(".btn.main:enabled, button.get, .switch:enabled") && play("click");
     document.addEventListener("click", on);
@@ -137,7 +137,7 @@ export function App() {
     api
       .boot()
       .then(async (b) => {
-        // Before the first screen, so it never claims that nothing is installed.
+        // 在显示第一个界面前先读取，避免误报"没有安装任何东西"。
         await api.installed().then(setInstalled, () => {});
         setBoot(b);
         if (b.settings.startupNotice) setLegal(true);
@@ -158,11 +158,11 @@ export function App() {
 
   const updatePalm = useCallback(async () => {
     setUpdating(true);
-    // On success the installer closes Palm, so coming back here means it did not work.
+    // 成功的话安装程序会关闭 Palm，所以回到这里就说明没有成功。
     await attempt(() => api.installAppUpdate());
     setUpdating(false);
   }, [attempt]);
-  // At start a new version installs right away. One found later waits for a click.
+  // 启动时发现新版本会立即安装；之后发现的新版本会等待用户点击。
   const auto = boot?.settings.autoUpdate;
   useEffect(() => {
     if (!auto) return;
@@ -172,14 +172,14 @@ export function App() {
           setPalmUpdate(v);
           if (v && first) void updatePalm();
         },
-        () => {}, // offline, or a copy that was not installed
+        () => {}, // 离线，或不是通过安装程序安装的副本
       );
     void check(performance.now() < 20_000);
     const t = setInterval(() => void check(false), 4 * 3600_000);
     return () => clearInterval(t);
   }, [auto, updatePalm]);
 
-  // Vodka may have been started, or mods changed, while another window was in front.
+  // 另一个窗口在前台时，Vodka 可能已被启动，或模组已被改动。
   useEffect(() => {
     const back = () => void reload();
     window.addEventListener("focus", back);
@@ -200,19 +200,19 @@ export function App() {
     const { launcher, settings } = boot;
     if (!launcher) {
       const p = await pickLauncher();
-      if (p) await attempt(async () => setBoot(await api.saveSettings({ ...settings, launcherExe: p })), "Launcher set");
+      if (p) await attempt(async () => setBoot(await api.saveSettings({ ...settings, launcherExe: p })), "已设置启动器");
       return;
     }
     setStarting(true);
-    const ok = await attempt(api.startGame, launcher.direct ? "Starting the game" : `Opening ${launcher.name}. Press Play there.`);
-    // The launcher needs a moment before anything can be seen of it.
+    const ok = await attempt(api.startGame, launcher.direct ? "正在启动游戏" : `正在打开 ${launcher.name}，请在那里点击"开始游戏"。`);
+    // 启动器需要一点时间才能显示出来。
     setTimeout(() => {
       setStarting(false);
       void reload();
     }, ok ? 6000 : 0);
   }, [boot, attempt, reload]);
 
-  // An update found earlier no longer counts once the mod is at that version, however it got there.
+  // 模组已经到达那个版本后（无论怎样到达的），之前发现的更新就不再计数。
   const live = useMemo(() => {
     if (!updates) return null;
     const bare = (v: string | null) => (v ?? "").replace(/^v/i, "");
@@ -230,7 +230,7 @@ export function App() {
             const u = await api.checkUpdates();
             setUpdates(u);
             const n = Object.keys(u.updates).length;
-            toast(u.errors.length ? `Could not check: ${u.errors.join("; ")}` : n ? `${n} ${n === 1 ? "update" : "updates"} available` : "No updates found", u.errors.length > 0);
+            toast(u.errors.length ? `检查失败：${u.errors.join("；")}` : n ? `有 ${n} 个可用更新` : "未发现更新", u.errors.length > 0);
           });
         },
         views,
@@ -250,7 +250,7 @@ export function App() {
     [views, playGame, starting, boot, catalogue, loading, refreshCatalogue, installed, live, reload, tick, items, page, jobs, install, toast, attempt],
   );
 
-  // Read through a ref, so the listeners below are set up once.
+  // 通过 ref 读取，这样下面的监听器只会建立一次。
   const now = useRef(store);
   now.current = store;
   useEffect(() => {
@@ -276,9 +276,9 @@ export function App() {
       if (p.type !== "drop" || !s || !ready()) return;
       const name = (f: string) => f.replace(/^.*[\\/]/, "");
       const good = p.paths.filter((f) => MOD_FILES.includes(f.split(".").at(-1)!.toLowerCase()));
-      if (!good.length) return s.toast(`Drop a mod file: ${MOD_FILES.join(", ")}`, true);
+      if (!good.length) return s.toast(`请拖入模组文件：${MOD_FILES.join("、")}`, true);
       if (!s.boot.runner) {
-        s.toast("Set your Vodka folder first, so Palm knows where to install mods.", true);
+        s.toast("请先设置你的 Vodka 文件夹，这样 Palm 才知道把模组装到哪里。", true);
         return s.go("settings", "folders");
       }
       s.go("installed", "all");
@@ -290,7 +290,7 @@ export function App() {
     };
   }, []);
 
-  if (fatal) return <div className="fatal">Palm could not start: {fatal}</div>;
+  if (fatal) return <div className="fatal">Palm 无法启动：{fatal}</div>;
   if (!store || !boot) return <Titlebar />;
 
   const active = items.filter((i) => i.state === "active" || i.state === "queued").length;
@@ -303,12 +303,12 @@ export function App() {
         <Setup />
       ) : (
         <div className="shell" data-page={mod ? "details" : page}>
-          <nav aria-label="Main">
+          <nav aria-label="主导航">
             <div className="brand">
               <img src={logo} alt="" width={34} height={34} />
               <div>
                 <b>Palm</b>
-                <small aria-live="polite">{boot.runner ? `Managing ${boot.runner.name}` : "No runner set"}</small>
+                <small aria-live="polite">{boot.runner ? `正在管理 ${boot.runner.name}` : "未设置运行器"}</small>
               </div>
             </div>
             {NAV.map(([id, name, Icon]) => (
@@ -318,19 +318,19 @@ export function App() {
                 }}>
                 <Icon size={19} />
                 <span>{name}</span>
-                {!!count[id] && <i aria-label={`${count[id]} waiting`}>{count[id]}</i>}
+                {!!count[id] && <i aria-label={`${count[id]} 个等待中`}>{count[id]}</i>}
               </button>
             ))}
             <button type="button" onClick={() => setFinding(true)}>
               <Search size={19} />
-              <span>Search</span>
+              <span>搜索</span>
               <kbd>Ctrl K</kbd>
             </button>
             <div className="push" />
             {palmUpdate && !updating && (
               <button type="button" className="fresh" onClick={() => void updatePalm()}>
                 <Download size={19} />
-                <span>Update to {palmUpdate}</span>
+                <span>更新到 {palmUpdate}</span>
               </button>
             )}
             {boot.runner && !boot.runner.custom && (page !== "home" || mod) && (
@@ -342,7 +342,7 @@ export function App() {
               type="button"
               className="mine-btn"
               aria-current={page === "installed" && !mod ? "page" : undefined}
-              title="Your installed mods: switch on or off, update, uninstall (Ctrl I)"
+              title="你已安装的模组：开关、更新、卸载（Ctrl I）"
               onClick={() => {
                 if (page !== "installed" || mod) play("nav");
                 store.go("installed");
@@ -350,33 +350,33 @@ export function App() {
             >
               <Layers size={17} />
               <span>
-                Your mods <small>{installed.length}</small>
+                我的模组 <small>{installed.length}</small>
               </span>
-              {!!count.installed && <i aria-label={`${count.installed} updates waiting`}>{count.installed}</i>}
+              {!!count.installed && <i aria-label={`${count.installed} 个更新等待中`}>{count.installed}</i>}
             </button>
             <button type="button" className="notes-btn" onClick={() => setNotes("asked")}>
               <ScrollText size={17} />
-              <span>Release notes</span>
+              <span>更新日志</span>
             </button>
             <div className="status">
               <span className={`dot ${boot.runner ? (boot.runner.running ? "warn" : "ok") : "bad"}`} />
               {boot.targets.length > 1 ? (
                 <select
                   value={boot.settings.runnerExe ?? ""}
-                  aria-label="Runner whose mods Palm shows"
-                  title="Palm shows and installs mods for this runner"
+                  aria-label="Palm 显示其模组的运行器"
+                  title="Palm 显示并安装此运行器的模组"
                   onChange={(e) => void store.useRunner(e.target.value)}
                 >
                   {boot.targets.map((t) => (
                     <option key={t.exe} value={t.exe} disabled={!!t.error}>
-                      {t.current && boot.runner?.running ? `${t.name} is running` : `${t.name}${t.current && boot.runner?.version ? ` ${boot.runner.version}` : ""}`}
+                      {t.current && boot.runner?.running ? `${t.name} 正在运行` : `${t.name}${t.current && boot.runner?.version ? ` ${boot.runner.version}` : ""}`}
                     </option>
                   ))}
                 </select>
               ) : boot.runner ? (
-                boot.runner.running ? `${boot.runner.name} is running` : `${boot.runner.name} ${boot.runner.version ?? "ready"}`
+                boot.runner.running ? `${boot.runner.name} 正在运行` : `${boot.runner.name} ${boot.runner.version ?? "就绪"}`
               ) : (
-                "Vodka not set up"
+                "Vodka 未设置"
               )}
             </div>
           </nav>
@@ -412,7 +412,7 @@ export function App() {
       {notes && !legal && store && (
         <Notes
           onClose={() => {
-            // Shown by itself after an update: closing it means it was read.
+            // 更新后自动显示：关闭它即表示已阅。
             if (notes === "update") void api.notesSeen();
             setNotes(null);
           }}
@@ -421,15 +421,15 @@ export function App() {
       {dragging && (
         <div className="drop" role="status">
           <Download size={40} />
-          <b>Drop to install</b>
-          <small>Palm checks the file first.</small>
+          <b>松开即可安装</b>
+          <small>Palm 会先检查该文件。</small>
         </div>
       )}
       {updating && (
         <div className="updating" role="status">
           <img src={logo} alt="" width={84} height={84} />
-          <b>Updating Palm to {palmUpdate}</b>
-          <small>It restarts by itself.</small>
+          <b>正在将 Palm 更新到 {palmUpdate}</b>
+          <small>它会自行重启。</small>
         </div>
       )}
       <div className="toasts" role="status" aria-live="polite">
@@ -437,7 +437,7 @@ export function App() {
           <div key={t.id} className={`${t.bad ? "bad" : ""} ${t.leaving ? "leaving" : ""}`}>
             {t.bad ? <TriangleAlert size={17} /> : <Check size={17} />}
             <span>{t.text}</span>
-            <button type="button" className="icon" aria-label="Dismiss" onClick={() => dismiss(t.id)}>
+            <button type="button" className="icon" aria-label="关闭提示" onClick={() => dismiss(t.id)}>
               <X size={14} />
             </button>
           </div>

@@ -42,22 +42,22 @@ fn judge(name: &str) -> (Option<String>, i32) {
     let has = |words: &[&str]| words.iter().any(|w| n.contains(w));
     let ext = n.rsplit('.').next().unwrap_or_default();
     if has(&["sha256", "checksum"]) || matches!(ext, "sig" | "asc" | "txt" | "md" | "json" | "png" | "jpg" | "pdb") {
-        return (Some("Not a mod file".into()), -100);
+        return (Some("不是模组文件".into()), -100);
     }
     if matches!(ext, "exe" | "msi" | "cmd" | "bat" | "ps1") {
-        return (Some("Installer program. Palm never runs these.".into()), -50);
+        return (Some("安装程序。Palm 从不运行这类文件。".into()), -50);
     }
     if has(&["linux", "macos", "darwin", "android", "ps5", "steamdeck"]) || matches!(ext, "elf" | "so" | "pkg" | "dmg" | "deb" | "appimage" | "gz" | "xz" | "tar") {
-        return (Some("Not for Windows".into()), -60);
+        return (Some("不适用于 Windows".into()), -60);
     }
     if OTHER_GAME.is_match(&n) {
-        return (Some("For a different game".into()), -75);
+        return (Some("适用于其他游戏".into()), -75);
     }
     if has(&["-sdk", "_sdk", "source", "-src", "symbols", "developer"]) {
-        return (Some("For mod makers".into()), -70);
+        return (Some("面向模组开发者".into()), -70);
     }
     if !matches!(ext, "zip" | "7z" | "rar" | "asi" | "dll" | "luau" | "rpf") {
-        return (Some("File type Palm cannot open".into()), -80);
+        return (Some("Palm 无法打开的文件类型".into()), -80);
     }
     let mut score = 10;
     if has(&["vodka"]) {
@@ -80,7 +80,7 @@ fn finish(mut assets: Vec<Asset>) -> Vec<Asset> {
     for a in &mut assets {
         (a.unusable, a.score) = judge(&a.name);
         if !a.url.starts_with("https://") {
-            a.unusable = Some("Not a secure download".into());
+            a.unusable = Some("不是安全的下载链接".into());
         }
     }
     assets.sort_by_key(|a| -a.score);
@@ -97,7 +97,7 @@ fn s(v: &Value) -> String {
 fn repo_path(repo: &str) -> Result<()> {
     let ok = repo.split('/').count() >= 2
         && repo.split('/').all(|p| !p.is_empty() && p != ".." && p.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)));
-    ensure!(ok, "Unusual repository name: {repo}");
+    ensure!(ok, "异常的仓库名：{repo}");
     Ok(())
 }
 
@@ -108,10 +108,10 @@ pub async fn releases(net: &Net, m: &ModInfo, fresh: bool) -> Result<Vec<Release
         "codeberg" => format!("https://codeberg.org/api/v1/repos/{}/releases?limit=10", m.repo),
         "codefloe" => format!("https://codefloe.com/api/v1/repos/{}/releases?limit=10", m.repo),
         "gitlab" => format!("https://gitlab.com/api/v4/projects/{}/releases?per_page=10", m.repo.replace('/', "%2F")),
-        other => bail!("Palm cannot look up downloads on {other}. Open the mod's page instead."),
+        other => bail!("Palm 无法在 {other} 上查找下载。请打开该模组的页面。"),
     };
     let (json, _) = net.json::<Value>(&url, 1800, fresh).await?;
-    let list = json.as_array().context("Unexpected release list")?;
+    let list = json.as_array().context("发布列表异常")?;
     Ok(list.iter().filter(|r| r["draft"] != true).map(|r| read_release(r, m.forge == "gitlab")).collect())
 }
 
@@ -172,7 +172,7 @@ pub async fn readme(net: &Net, m: &ModInfo) -> Result<String> {
 
 /// A GitHub repository the user pasted a link to.
 pub async fn from_link(net: &Net, link: &str) -> Result<ModInfo> {
-    let rest = link.trim().strip_prefix("https://github.com/").context("Paste a link that starts with https://github.com/")?;
+    let rest = link.trim().strip_prefix("https://github.com/").context("请粘贴以 https://github.com/ 开头的链接")?;
     let repo = rest.split(['?', '#']).next().unwrap_or_default().split('/').take(2).collect::<Vec<_>>().join("/");
     let repo = repo.trim_end_matches(".git");
     repo_path(repo)?;
